@@ -1,0 +1,62 @@
+\section{Research Questions}\label{sec:rq}
+
+\textbf{RQ1 (availability lag).} How long after an upstream minor release does each managed service make that version generally available, and has the delay changed over time, in particular since the three-releases-per-year cadence (1.22 onwards)?
+
+\textbf{RQ2 (support windows).} How long is each minor version supported on each service, in standard and in extended support, how does that compare with upstream support, and has it changed over time?
+
+\textbf{RQ3 (calendar stability).} How often were announced availability and end-of-support dates changed before they were reached, in which direction, by how much, and how far in advance were end-of-support dates visible?
+
+\textbf{RQ4 (upgrade burden).} Given the calendars, how many upgrade windows per year and how many sequential minor upgrades per window does an operator need to stay supported, how does extended support change that, what does it cost, and how many removed API versions are crossed?
+
+\section{Data and Methodology}\label{sec:method}
+
+\subsection{Sources}
+
+\textbf{Provider calendars.} For each provider we identified the official documentation page that holds its Kubernetes version calendar~\cite{eksversions,aksversions,gkeschedule,okeversions,doksreleases}, including earlier URLs of the same page (AKS moved from \texttt{docs.microsoft.com} to \texttt{learn.microsoft.com}; the GKE page moved from \texttt{cloud.google.com} to \texttt{docs.cloud.google.com}). We listed all captures of these URLs in the Internet Archive with HTTP status 200, kept at most one capture per calendar month, downloaded the original bytes of each capture, and downloaded the live page. Collection took place on 2026-12-12, one request at a time with pauses between requests; the collection log with every URL and timestamp is part of the artifact. Table~\ref{tab:data} summarizes the result.
+
+\textbf{Upstream.} Release dates of each minor version are the publication dates of the \texttt{v1.x.0} releases in the \texttt{kubernetes/kubernetes} GitHub repository. Upstream end-of-life dates are taken from \texttt{data/releases/eol.yaml} and \texttt{schedule.yaml} in the \texttt{kubernetes/website} repository, using the last committed value. Removed API versions are parsed from the Deprecated API Migration Guide~\cite{k8sdepguide}.
+
+\textbf{Prices.} The price of extended support was read on 2026-12-12 from the public EKS and GKE pricing pages~\cite{ekspricing,gkepricing} and from the public Azure retail price API~\cite{azureprices}.
+
+\textbf{Cross-check.} We compared our final dates for EKS, AKS and GKE with endoflife.date~\cite{endoflife} (Section~\ref{sec:threats}).
+
+\begin{table}[t]
+\caption{Calendar copies collected (Internet Archive monthly captures plus the live page, 2026-12-12) and minor versions observed.}\label{tab:data}
+\centering\footnotesize
+\begin{tabular}{lrlr}
+\toprule
+Provider & Copies with a calendar & Period & Minors \\
+\midrule
+EKS & \R{obs.eks.snaps} & \R{obs.eks.first}--\R{obs.eks.last} & \R{obs.eks.minors} \\
+AKS & \R{obs.aks.snaps} & \R{obs.aks.first}--\R{obs.aks.last} & \R{obs.aks.minors} \\
+GKE & \R{obs.gke.snaps} & \R{obs.gke.first}--\R{obs.gke.last} & \R{obs.gke.minors} \\
+OKE & \R{obs.oke.snaps} & \R{obs.oke.first}--\R{obs.oke.last} & \R{obs.oke.minors} \\
+DOKS & \R{obs.doks.snaps} & \R{obs.doks.first}--\R{obs.doks.last} & \R{obs.doks.minors} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Parsing and definitions}
+
+Each copy was parsed with a generic HTML table reader. A table is used if one column holds minor versions (\texttt{1.x}) and at least one other column can be mapped to a lifecycle field by its header. The mapping is fixed per provider and listed in the script. Dates printed with a day are kept with day precision; dates printed as month and year (common in AKS and in early announcements) are kept with month precision and placed on the 15th. Each (copy, minor version, field) yields one observation; when a table has one row per patch version (OKE), the earliest availability date and the latest end date are kept. The fields are defined as follows.
+
+\begin{itemize}
+\item \emph{Upstream release}: publication date of \texttt{v1.x.0} on GitHub.
+\item \emph{General availability (GA)}: the date from which the provider supports production clusters on the version: ``Amazon EKS release'' (EKS), ``AKS GA'' (AKS), availability in the Regular release channel (GKE, the channel GKE uses by default), the first OKE release date not marked as preview (OKE), and the initial DOKS release (DOKS). We also record AKS and OKE preview dates and GKE Rapid and Stable channel dates.
+\item \emph{End of standard support}: ``end of support'' or ``end of standard support'' (EKS), ``end of life'' (AKS, excluding the separate platform-support period), ``end of standard support'' or, earlier, ``end of life'' (GKE), the OKE end-of-life date, and the DOKS end of support.
+\item \emph{End of extended support}: EKS end of extended support, GKE end of extended support, and AKS LTS end of life.
+\end{itemize}
+
+The \emph{final} value of a field is the value in the most recent copy that lists it; if that value has month precision and an earlier copy gave a day in the same month, the day is used. The availability lag is GA minus upstream release. Lag analyses exclude minor versions released upstream before the provider's first observed GA date, because their delay reflects the launch of the service, not its release process. The standard window is end of standard support minus GA; the extended period is end of extended support minus end of standard support. Dates later than the collection date are announcements, and are used for windows and simulations but not for RQ3.
+
+\subsection{Calendar stability}
+
+For RQ3 we consider every (provider, minor version, field) whose final date had already passed on 2026-12-12. An \emph{announcement} is an observation taken before the event in which the printed date still lay in the future (for month precision, in the month of the copy or later); observations that record a date already past are records, not announcements, and are excluded. The \emph{first announced} value is the earliest announcement. A field is \emph{revised} if the first announced and final values differ; two values of which at least one has month precision are equal if they fall in the same month. The shift is final minus first announced (positive means later). The \emph{visible notice} is the final date minus the date of the first copy that showed it. Because captures are at most monthly and sometimes sparser, this is a lower bound on the true notice and the revision counts are lower bounds on the true number of changes.
+
+\subsection{Upgrade-burden simulation}
+
+For RQ4 we replay the final calendars. An operator starts on the newest GA version on the first day of a month; we use the \R{sim.starts} monthly start dates from October 2020 to December 2021, discard the first \R{sim.warm} months as warm-up (so that the result does not depend on how fresh the starting version was), and count events over the following \R{sim.meas} months, which fall between \R{sim.first} and \R{sim.last}. The operator upgrades only when forced, on the day the current version leaves support (standard support, or extended support where the provider offers it and the version has a published end of extended support). Two policies are compared: \emph{step} moves to the oldest newer version that is still supported, and \emph{leap} moves to the newest GA version. Because the control plane cannot skip minor versions~\cite{k8sskew}, a move from \texttt{1.x} to \texttt{1.(x+k)} is counted as one upgrade window with $k$ sequential minor upgrades. For each start we record windows per year, minor upgrades per year, minor upgrades per window and the fraction of time spent past the end of standard support. OKE is not simulated because its calendar gives no end date for versions still supported (it states a rule relative to a future release), and DOKS offers no extended support. The cost of extended support is that fraction times the hourly premium times 8{,}760 hours. The simulation models deadlines only: it ignores automatic upgrades, node-pool skew, add-on compatibility and testing time.
+
+\subsection{Statistics}
+
+Distributions are summarized by medians, interquartile ranges and ranges; 95\% confidence intervals for medians and for differences of medians are percentile bootstrap intervals with 10{,}000 resamples~\cite{efron1979bootstrap}. Trends over time are Theil--Sen slopes~\cite{theil1992rank,sen1968estimates} of the outcome against the upstream release date (in years), with 95\% confidence intervals and Kendall's $\tau$ test. Sample sizes are small (one point per minor version), so we report effect sizes with intervals rather than rely on $p$-values. The \emph{before} and \emph{after} groups for the cadence change are minor versions up to 1.21 and from 1.22 onwards.

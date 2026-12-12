@@ -1,0 +1,104 @@
+\section{Results}\label{sec:results}
+
+The collection produced \R{obs.rows} dated observations from \R{obs.snapshots} copies of the five calendar pages. \R{obs.monthprec}\% of the observations have month precision, almost all of them from AKS and from early announcements. Fig.~\ref{fig:timeline} shows the reconstructed calendars.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig/timeline.pdf}
+\caption{Reconstructed lifecycle of each minor version. Grey line: from the upstream release (tick) to general availability on the service. Solid bar: standard support. Hatched bar: extended support (EKS, GKE) or long-term support (AKS). Dotted vertical line: collection date (2026-12-12); later dates are announcements. OKE has no bars for versions whose end of life is stated only as a rule.}\label{fig:timeline}
+\end{figure*}
+
+\subsection{RQ1: Availability lag}
+
+Table~\ref{tab:lag} and Fig.~\ref{fig:lag} summarize the delay from upstream release to GA. Over all observed versions, the median delay was \R{lag.eks.med} days on EKS, \R{lag.aks.med} on AKS, \R{lag.gke.med} on GKE (Regular channel), \R{lag.oke.med} on OKE and \R{lag.doks.med} on DOKS. These pooled medians hide a strong trend. The delay fell on every service, with negative Theil--Sen slopes between \R{lag.doks.slope} and \R{lag.eks.slope} days per year, and the decrease was largest on EKS: the median dropped from \R{lag.eks.pre.med} days for 1.16--1.21 to \R{lag.eks.post.med} days from 1.22 onwards (95\% CI of the difference \R{lag.eks.diff.lo} to \R{lag.eks.diff.hi} days), and the three most recent versions (\R{lag.eks.last3minors}) reached EKS after \R{lag.eks.last3} days. For versions from 1.30 onwards the medians were \R{lag.eks.recent.med} (EKS), \R{lag.aks.recent.med} (AKS), \R{lag.gke.recent.med} (GKE), \R{lag.oke.recent.med} (OKE) and \R{lag.doks.recent.med} days (DOKS).
+
+The definition of GA matters for GKE. A new minor version reached the Rapid channel a median of \R{lag.gke.rapid.med} days after upstream (\R{lag.gke.rapid.post.med} days from 1.22 onwards) and the Stable channel after \R{lag.gke.stable.med} days, so GKE offers both the earliest and, on the conservative channel, one of the latest availability points. AKS previews preceded AKS GA, at a median of \R{lag.aks.preview.med} days after upstream. AKS dates have month precision, so each AKS lag carries an uncertainty of about two weeks.
+
+\begin{table*}[t]
+\caption{RQ1: delay from upstream release to general availability, in days. Median with 95\% bootstrap CI, interquartile range, medians before (1.21 and older) and after (1.22 and newer) the cadence change, and Theil--Sen slope in days per year with 95\% CI.}\label{tab:lag}
+\centering\footnotesize
+\begin{tabular}{lrlrrrrr}
+\toprule
+Service & $n$ & Minors & Median [CI] & IQR & Before & After & Slope [CI] \\
+\midrule
+\csname @@input\endcsname gen/tab_lag.tex 
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/lag.pdf}
+\caption{Delay from upstream release to GA for each minor version. Dotted line: release of 1.22, the first minor version under the three-releases-per-year cadence.}\label{fig:lag}
+\end{figure}
+
+\subsection{RQ2: Support windows}
+
+Upstream patch support grew from a median of \R{up.win.pre.med} months (1.10--1.18) to \R{up.win.post.med} months (1.19 onwards, range \R{up.win.post.min}--\R{up.win.post.max}), as KEP-1498 intended, and the median gap between minor releases grew from \R{up.gap.pre.med} to \R{up.gap.post.med} days. Table~\ref{tab:win} and Fig.~\ref{fig:window} show the providers' standard windows, measured from provider GA. The windows are strikingly uniform: the medians were \R{win.eks.med} months on EKS, \R{win.aks.med} on AKS, \R{win.gke.med} on GKE, \R{win.oke.med} on OKE and \R{win.doks.med} on DOKS, and none of the services shows a meaningful trend (all Theil--Sen slopes within about one month per year of zero). The window is fixed by policy, not by the upstream schedule: because providers start the clock at their own GA, a later GA shifts the end of support later. Measured from the upstream release, standard support ended a median of \R{win.eks.fromup.med} months later on EKS, \R{win.gke.fromup.med} on GKE, \R{win.oke.fromup.med} on OKE, \R{win.aks.fromup.med} on AKS and \R{win.doks.fromup.med} on DOKS, and it ended a median of \R{win.eks.beyond.med} (EKS), \R{win.gke.beyond.med} (GKE), \R{win.oke.beyond.med} (OKE), \R{win.aks.beyond.med} (AKS) and \R{win.doks.beyond.med} months (DOKS) after the upstream end of life. On AKS and DOKS, \R{win.aks.beyond.neg} and \R{win.doks.beyond.neg} versions respectively left standard support before upstream did. The two outliers in the DOKS series are early versions: 1.11--1.19 shared a single end-of-support date, which gave the oldest of them windows of more than two years.
+
+Paid support beyond the standard window exists on three services. EKS extended support adds a median of \R{win.eks.ext.med} months (\R{win.eks.ext.n} versions, \R{win.eks.ext.minors}), for a total of \R{win.eks.total.med} months from GA; GKE adds \R{win.gke.ext.med} months (\R{win.gke.ext.n} versions, \R{win.gke.ext.minors}), \R{win.gke.total.med} in total; AKS LTS adds \R{win.aks.ext.med} months (\R{win.aks.ext.n} versions, \R{win.aks.ext.minors}), \R{win.aks.total.med} in total. On 2026-12-12 the published price of a cluster in extended support was \R{price.ext}~USD per cluster-hour on EKS and GKE, against \R{price.std} in standard support~\cite{ekspricing,gkepricing}; the Azure retail price list showed a long-term-support meter at the same \R{price.ext}~USD per hour and the Standard tier at \R{price.std}~\cite{azureprices}. The premium of \R{price.premium}~USD per cluster-hour amounts to \R{price.year}~USD per cluster-year.
+
+At any given day, providers kept a median of \R{conc.eks.med} (EKS), \R{conc.gke.med} (GKE), \R{conc.aks.med} (AKS), \R{conc.oke.med} (OKE) and \R{conc.doks.med} (DOKS) minor versions in standard support.
+
+\begin{table*}[t]
+\caption{RQ2: standard support window from provider GA, in months (median with 95\% bootstrap CI, range, medians before and after the cadence change), median extended period, and median months between the upstream end of life and the provider's end of standard support.}\label{tab:win}
+\centering\footnotesize
+\begin{tabular}{lrlrrrrrr}
+\toprule
+Service & $n$ & Minors & Standard [CI] & Range & Before & After & Extended & Beyond upstream \\
+\midrule
+\csname @@input\endcsname gen/tab_win.tex 
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/window.pdf}
+\caption{Standard support window (provider GA to end of standard support) per minor version, and upstream patch support (release to end of life, dotted black).}\label{fig:window}
+\end{figure}
+
+\subsection{RQ3: Stability of published calendars}
+
+Table~\ref{tab:rev} counts revisions of announced dates. Ends of standard support were the most consequential: of \R{rev.eos.n} versions with an announced end of standard support that had passed by the collection date, \R{rev.eos.chg} (\R{rev.eos.pct}\%) ended on a different date than first announced. \R{rev.eos.later} of these revisions moved the date later and \R{rev.eos.earlier} moved it earlier. By provider, \R{rev.eks.eos.chg} of \R{rev.eks.eos.n} EKS end dates were revised (median shift \R{rev.eks.eos.shiftmed} days later), \R{rev.gke.eos.chg} of \R{rev.gke.eos.n} on GKE (\R{rev.gke.eos.shiftmed} days), \R{rev.aks.eos.chg} of \R{rev.aks.eos.n} on AKS (\R{rev.aks.eos.shiftmed} days), \R{rev.oke.eos.chg} of \R{rev.oke.eos.n} on OKE (\R{rev.oke.eos.shiftmed} days) and none of \R{rev.doks.eos.n} on DOKS. Planned GA dates were revised more often, \R{rev.gke.ga.chg} of \R{rev.gke.ga.n} on GKE and \R{rev.aks.ga.chg} of \R{rev.aks.ga.n} on AKS, mostly to later dates. Ends of extended support were stable: none of \R{rev.eks.eoes.n} on EKS and \R{rev.aks.eoes.n} on AKS, and \R{rev.gke.eoes.chg} of \R{rev.gke.eoes.n} on GKE, changed.
+
+End dates were visible well in advance. The median visible notice for the end of standard support was \R{rev.eks.eos.notice} days on EKS, \R{rev.gke.eos.notice} on GKE, \R{rev.aks.eos.notice} on AKS and \R{rev.doks.eos.notice} on DOKS, but only \R{rev.oke.eos.notice} days on OKE, whose calendar states the end of support as a rule relative to a later release and prints a date only shortly before it.
+
+\begin{table}[t]
+\caption{RQ3: revisions of announced dates whose event had passed by 2026-12-12: versions judged, revised, moved later, moved earlier, median signed shift and maximum absolute shift of revised dates (days), and median visible notice (days).}\label{tab:rev}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Svc. & Field & $n$ & Rev. & Later & Earl. & Shift & Max & Notice \\
+\midrule
+\csname @@input\endcsname gen/tab_rev.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ4: Upgrade burden}\label{sec:bg-removed}
+
+Table~\ref{tab:sim} and Fig.~\ref{fig:sim} give the simulated burden over \R{sim.first}--\R{sim.last}. With standard support only, an operator who always moves one minor version at a time (\emph{step}) needed \R{sim.eks.step.std.win} upgrade windows per year on EKS, \R{sim.gke.step.std.win} on GKE, \R{sim.aks.step.std.win} on AKS and \R{sim.doks.step.std.win} on DOKS, each with one minor upgrade. Moving to the newest version at each deadline (\emph{leap}) reduced this to about one window per year on every service (\R{sim.eks.leap.std.win}, \R{sim.gke.leap.std.win}, \R{sim.aks.leap.std.win}, \R{sim.doks.leap.std.win}), but each window then required a median of \R{sim.eks.leap.std.hpw} sequential minor upgrades on EKS (at most \R{sim.eks.leap.std.hpwmax}), \R{sim.gke.leap.std.hpw} on GKE, \R{sim.aks.leap.std.hpw} on AKS and \R{sim.doks.leap.std.hpw} on DOKS. The number of minor upgrades per year is a property of the calendar, not of the policy: about three, matching upstream's three releases per year.
+
+Extended support changes the timing, not the amount. With extended support, a \emph{leap} operator on EKS needed \R{sim.eks.leap.ext.win} windows per year, but each window crossed a median of \R{sim.eks.leap.ext.hpw} minor versions (at most \R{sim.eks.leap.ext.hpwmax}), and the cluster spent \R{sim.eks.leap.ext.extfrac}\% of the time in extended support, a premium of about \R{sim.eks.leap.ext.cost}~USD per cluster-year at the published price. On GKE and AKS, where extended or long-term support covered fewer of the versions in the period, the corresponding figures were \R{sim.gke.leap.ext.hpw} and \R{sim.aks.leap.ext.hpw} minor upgrades per window and \R{sim.gke.leap.ext.extfrac}\% and \R{sim.aks.leap.ext.extfrac}\% of the time in extended support. A \emph{step} operator who uses extended support to stay one version behind remains in extended support \R{sim.eks.step.ext.extfrac}\% of the time on EKS, at about \R{sim.eks.step.ext.cost}~USD per cluster-year, while still upgrading \R{sim.eks.step.ext.win} times per year.
+
+Removed API versions are concentrated in a few releases. Of the \R{rem.total} (API version, resource kind) pairs listed as no longer served in the migration guide, \R{rem.16} were removed in 1.16, \R{rem.22} in 1.22 and \R{rem.25} in 1.25; the releases after 1.25 removed \R{rem.26} (1.26), \R{rem.27} (1.27), \R{rem.29} (1.29) and \R{rem.32} (1.32), all of them in the flow-control, autoscaling and storage-capacity groups. An operator who upgraded from 1.25 onwards crossed far fewer removals than one who went through 1.22 and 1.25.
+
+\begin{table*}[t]
+\caption{RQ4: simulated upgrade burden over \R{sim.meas} months after a \R{sim.warm}-month warm-up, for \R{sim.starts} start months. Windows per year (median, range over starts), sequential minor upgrades per year, minor upgrades per window (median, and maximum in any single window), and median share of time past the end of standard support.}\label{tab:sim}
+\centering\footnotesize
+\begin{tabular}{lllrrrr}
+\toprule
+Service & Support & Policy & Windows/yr & Minors/yr & Minors/window & Time in ext. \\
+\midrule
+\csname @@input\endcsname gen/tab_sim.tex 
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/sim.pdf}
+\caption{Simulated upgrade windows per year (median and range over start months). Numbers above bars: median sequential minor upgrades per window.}\label{fig:sim}
+\end{figure}

@@ -1,0 +1,27 @@
+\section{Threats to Validity}\label{sec:threats}
+
+\textbf{Construct validity.} Our dates are what providers \emph{published}, not when a version was actually usable in every region; regional roll-outs can take days or weeks. ``GA'' is not defined identically across providers: for GKE we use the Regular channel, while a version becomes available earlier in the Rapid channel, and we report both. AKS publishes most dates with month precision, so AKS lags and windows carry an error of up to about half a month on each end; we kept month precision explicit in every comparison. What happens at the end of standard support also differs: on EKS a version transitions to paid extended support~\cite{ekspricing}, while AKS documents platform-initiated upgrades after a grace period~\cite{akslts}; our windows do not capture these consequences.
+
+\textbf{Internal validity.} Parsing is automatic. We checked it in three ways. First, the upstream release dates printed by providers agree with the GitHub release dates within two days for \R{chk.upstream.within2} of \R{chk.upstream.n} day-precision observations (largest difference \R{chk.upstream.maxabs} days). Second, of \R{xc.day.n} day-precision final dates for EKS, AKS and GKE that endoflife.date also lists, \R{xc.day.exact} agree exactly and \R{xc.day.within7} within seven days; for month-precision dates, \R{xc.month.within31} of \R{xc.month.n} are within 31 days. Third, the derived tables in the artifact keep the raw cell text next to every parsed date. The remaining disagreements are of the kind expected when one source updates later than the other; we did not resolve them by hand.
+
+\textbf{Coverage.} The Internet Archive captures pages irregularly~\cite{ainsworth2011archived}. Months without a capture hide changes, so the revision counts of RQ3 are lower bounds and the visible notice is a lower bound on the true notice. Early calendars are missing: the earliest captures of the EKS and AKS pages (2019) contain no calendar table, the first parsed calendars date from \R{obs.eks.first} (EKS) and \R{obs.aks.first} (AKS), so the oldest versions enter the dataset only through later copies, and the OKE and DOKS series start in \R{obs.oke.first} and \R{obs.doks.first}. The simulation uses announced future dates for versions whose support had not ended on the collection date; if those dates move, as RQ3 shows they sometimes do, the result changes.
+
+\textbf{External validity.} Five providers are not the market. We did not include distributions that do not publish a machine-readable calendar on a single page, and we did not measure private or on-premises platforms. The upgrade-burden figures describe an idealized operator who upgrades exactly at the deadline; real operators upgrade earlier, test longer and run many clusters, so the numbers are lower bounds on effort.
+
+\textbf{Neutrality.} We report each provider's published policy as published. Differences in GA definitions, in the meaning of end of support and in what extended support includes mean that the numbers are not a ranking of providers.
+
+\section{Conclusion}\label{sec:conclusion}
+
+We reconstructed the Kubernetes version calendars of five managed services from \R{obs.snapshots} copies of their official pages. Availability delays have fallen, most sharply on EKS; standard support windows are nearly constant at twelve or fourteen months from provider availability; extended support exists on three services at a published premium of \R{price.premium}~USD per cluster-hour; and \R{rev.eos.pct}\% of announced ends of standard support moved before they were reached, almost always later. Under every calendar, a supported cluster crosses about three minor versions per year, and an operator can only choose between frequent single upgrades and rare multi-version catch-ups, the latter made larger by extended support. The dataset and scripts allow the measurement to be repeated as the calendars evolve.
+
+\section*{Data and Artifact Availability}
+
+The artifact contains the collection log (every URL and capture timestamp), the parsed observations with the raw cell text, the derived per-version tables, the simulation output, the scripts that rebuild all of them from public sources, and the analysis script that writes every number, table and figure in this paper. Copies of the third-party web pages themselves are not redistributed; the log identifies the archived copies, which can be retrieved again. The artifact is deposited on Zenodo under CC BY 4.0 (DOI to be assigned on deposit).
+
+\section*{Declaration of Generative AI Use}
+
+The author used an AI assistant (Anthropic Claude) during this work: to search for related literature, to write the collection, parsing and analysis scripts under the author's direction, to run them, and to draft and edit the text. All numbers in the paper are produced by the analysis script from the collected data; every reference was checked against its DOI record or its web page, and only claims supported by the title or abstract of a cited work are made. The author reviewed the design, the scripts, the results and the final text and takes full responsibility for the content.
+
+\section*{Acknowledgment}
+
+The author thanks the Internet Archive for preserving the documentation pages on which this study depends.

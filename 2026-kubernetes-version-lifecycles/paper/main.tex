@@ -1,0 +1,43 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\renewcommand{\rmdefault}{ptm}\normalfont
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% ---- numbers: every measured value in the text is produced by scripts/05_analyze.py ----
+\input{gen/numbers.tex}
+\newcommand{\R}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[missing:\detokenize{#1}]}\fi}
+
+\begin{document}
+
+\title{How Fast Must You Upgrade? A Longitudinal Measurement of Kubernetes Version Lifecycles on Five Managed Services}
+
+\author{\IEEEauthorblockN{Lucas Barros}
+\IEEEauthorblockA{Independent Researcher\\
+Rio de Janeiro, Brazil\\
+lucasbarros.kam@gmail.com\\
+ORCID: 0009-0001-8488-3597}}
+
+\maketitle
+
+\input{sec_abs}
+\input{sec_intro}
+\input{sec_method}
+\input{sec_results}
+\input{sec_disc}
+\input{sec_end}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
