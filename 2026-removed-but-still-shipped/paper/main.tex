@@ -1,0 +1,59 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\renewcommand{\rmdefault}{ptm}\normalfont
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\def\UrlBreaks{\do\/\do-\do.\do_}
+
+% ---- numbers: every measured value in the text is produced by scripts/06_analyze.py ----
+\input{gen/numbers.tex}
+\newcommand{\R}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[missing:\detokenize{#1}]}\fi}
+% percentage with Wilson 95% CI
+\newcommand{\RP}[1]{\R{#1.pct}\%~[\R{#1.lo}, \R{#1.hi}]}
+\input{versions.tex}
+
+\begin{document}
+
+\title{Removed but Still Shipped: How Public Helm Charts Track Kubernetes API Removals}
+
+\author{\IEEEauthorblockN{Lucas Barros}
+\IEEEauthorblockA{Independent Researcher\\
+Rio de Janeiro, Brazil\\
+lucasbarros.kam@gmail.com\\
+ORCID: 0009-0001-8488-3597}}
+
+\maketitle
+
+\input{sec_abstract.tex}
+
+\begin{IEEEkeywords}
+Kubernetes, Helm, API deprecation, API removal, technical lag, software ecosystems, mining software repositories, survival analysis
+\end{IEEEkeywords}
+
+\input{sec_intro.tex}
+\input{sec_background.tex}
+\input{sec_method.tex}
+\input{sec_results.tex}
+\input{sec_discussion.tex}
+
+\section*{Data and Artifact Availability}
+The replication package (collection scripts, the removal table, derived data, the analysis script that generates every number, table and figure, and the \LaTeX{} sources) is archived at Zenodo, DOI: \texttt{10.5281/zenodo.25136605}. The raw downloads (Artifact Hub listing, repository indexes and the render cache) can be re-created with the scripts; because public repositories change daily, a new collection will not be identical to ours.
+
+\section*{Declaration of Generative AI Use}
+The author used an AI assistant (Anthropic Claude) to automate parts of the work: writing and running the collection and analysis scripts, searching for and checking related literature, and drafting the text of this paper. The author defined the research questions with the assistant's support, reviewed the code, the results and the text, and is responsible for the content. Every number in the paper is produced by the analysis script from the collected data, and every reference was checked against its publisher or registry record.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

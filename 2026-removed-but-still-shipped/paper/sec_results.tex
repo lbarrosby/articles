@@ -1,0 +1,84 @@
+\section{Results}
+
+\subsection{Sample}
+Of the \R{pop.ah_unique} Artifact Hub packages, \R{pop.pk_oci} are hosted in OCI registries, \R{pop.pk_repo_unavailable} belong to repositories whose index could not be retrieved, and for \R{pop.pk_version_missing} the version shown by Artifact Hub was not in the repository index (typically pruned or renamed versions). After excluding \R{pop.skip_library} library charts and collapsing \R{pop.cs_mirrors} mirrored copies, we attempted to render \R{rq1.rendered_attempt} charts for Kubernetes 1.35. Table~\ref{tab:status} shows the outcome: \RP{rq1.status.ok} rendered with default values. The main failure classes were charts that require user-supplied values (\R{rq1.status.values_required.pct}\%), archives that could not be downloaded (\R{rq1.status.download_error.pct}\%) and index entries that point to OCI registries (\R{rq1.status.oci_url.pct}\%). \R{rq1.status.kube_incompatible.n} charts (\R{rq1.status.kube_incompatible.pct}\%) were refused by Helm because their \texttt{kubeVersion} excludes 1.35.
+
+\begin{table}[t]
+\centering
+\caption{Outcome of rendering the latest version of each chart for Kubernetes 1.35 (default values).}
+\label{tab:status}
+\footnotesize
+\input{gen/tab_status.tex}
+\end{table}
+
+\subsection{RQ1: removed APIs in the latest chart versions}
+Among the \R{rq1.ok} charts that rendered, \R{rq1.removed.n} (\RP{rq1.removed}) still emit at least one API that Kubernetes 1.35 does not serve; installing them as published fails on every maintained Kubernetes release. Table~\ref{tab:kinds} lists the most frequent removed APIs.
+
+\begin{table}[t]
+\centering
+\caption{Most frequent removed APIs emitted by the latest version of charts (default values, target 1.35). A chart is counted once per API.}
+\label{tab:kinds}
+\footnotesize
+\input{gen/tab_kinds.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig_age.pdf}
+\caption{Share of charts whose latest version emits a removed API, by time since that version was published (Wilson 95\% CIs).}
+\label{fig:age}
+\end{figure}
+
+The removed APIs span \R{rq1.n_kinds} (\texttt{apiVersion}, \texttt{kind}) pairs from four removal releases: \RP{rq1.byrel.16} of the renderable charts emit an API removed in 1.16, \RP{rq1.byrel.22} one removed in 1.22, \RP{rq1.byrel.25} one removed in 1.25 and \R{rq1.byrel.26.n} charts one removed in 1.26. The oldest removals are the most frequent: \texttt{extensions/v1beta1} Deployments, which no cluster has served since 2019, lead the list. The affected charts are concentrated: they come from \R{rq1.aff_repos} repositories, and the ten repositories with most affected charts account for \R{rq1.aff_top10repos_share}\% of them.
+
+Activity is the dominant factor (Fig.~\ref{fig:age}). The median affected chart last published a version \R{rq1.aff_age_median_days} days before collection, against \R{rq1.ok_age_median_days} days for all renderable charts. Among charts released in the last 12 months (\R{rq1.active_share.pct}\% of the renderable ones) the share is \RP{rq1.removed.active}, against \RP{rq1.removed.inactive} for charts without a release in the last year. Artifact Hub's own \emph{deprecated} flag captures only part of the stale tail: \RP{rq1.removed.ahdep} of the \R{rq1.removed.ahdep.N} charts flagged as deprecated are affected, against \RP{rq1.removed.notahdep} of the others, so most affected charts (\R{rq1.removed.notahdep.n}) carry no deprecation flag.
+
+\subsection{RQ2: the \texttt{kubeVersion} signal}
+Only \RP{rq2.kv_declared} of the charts we attempted to render declare a \texttt{kubeVersion}. Declaring the field goes together with readiness: it is declared by \RP{rq2.kv_declared.aff} of the affected charts and \RP{rq2.kv_declared.notaff} of the others (Fisher's exact test, odds ratio \R{rq2.fisher_or}, $p=\R{rq2.fisher_p}$). The declarations are almost all open-ended: only \RP{rq2.kv_upper} of them carry an upper bound, and only \R{rq2.kv_upper.aff.n} of the \R{rq2.kv_declared.aff.N} affected charts have one. None of the \R{rq2.contradict_of_floor.N} affected charts with a lower bound declares a floor at or above the release that removed the API it emits; the declarations are not wrong, they are simply silent about the upper end. As a consequence, Helm accepts almost every affected chart on a cluster where it cannot work, and the failure surfaces when the API server rejects the manifest. Only \R{rq2.kube_incompat} charts were refused by Helm for 1.35 because of their constraint, the signal working as designed.
+
+\subsection{RQ3: readiness at, and migration after, the removal waves}
+\label{sec:waves}
+Table~\ref{tab:waves} summarizes the three waves. On the day each removal shipped, \RP{w22.affected} of the charts in the 1.22 cohort and \RP{w25.affected} in the 1.25 cohort still emitted an API removed in that release. Many of these charts were already dormant: \RP{w22.aff_norelease} of the affected charts in the 1.22 wave and \RP{w25.aff_norelease} in the 1.25 wave never published another version.
+
+\begin{table}[t]
+\centering
+\caption{Removal waves. Cohort: charts with a stable version before the removal release. Rendered: baseline rendered for that release. Affected: baseline emits an API removed in it. No later release: affected charts never released again. At risk: affected charts with later releases. Median: Kaplan--Meier median days from the removal release to the first migrated version (n/r: not reached).}
+\label{tab:waves}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{gen/tab_waves.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig_km.pdf}
+\caption{Cumulative share of affected charts (with at least one later release) that published a migrated version, by months after the removal release (Kaplan--Meier; never-migrated charts censored at collection).}
+\label{fig:km}
+\end{figure}
+
+In 1.22 the most frequent removed APIs among affected charts were the RBAC \texttt{v1beta1} ClusterRoleBinding (\R{w22.topapi0.pct}\%) and ClusterRole (\R{w22.topapi1.pct}\%) and the \texttt{v1beta1} CustomResourceDefinition (\R{w22.topapi2.pct}\%); in 1.25, the \texttt{policy/v1beta1} PodDisruptionBudget (\R{w25.topapi0.pct}\%) and PodSecurityPolicy (\R{w25.topapi1.pct}\%) and the \texttt{batch/v1beta1} CronJob (\R{w25.topapi2.pct}\%).
+
+For affected charts that kept releasing, Fig.~\ref{fig:km} shows the migration curves. In the 1.22 wave the median time from the removal release to the first migrated version was \R{w22.km_median} days (95\% CI \R{w22.km_median_lo}--\R{w22.km_median_hi}); \R{w22.mig_by90}\% had migrated within 90 days and \R{w22.mig_by365}\% within a year. In the 1.25 wave the median was \R{w25.km_median} days (\R{w25.km_median_lo}--\R{w25.km_median_hi}), with \R{w25.mig_by90}\% within 90 days and \R{w25.mig_by365}\% within a year. \RP{w22.act_never} of the at-risk charts of the 1.22 wave and \RP{w25.act_never} of the 1.25 wave released again but never migrated.
+
+The 1.16 wave is different and must be read with care. Its cohort is small (\R{w16.cohort} charts) and concentrated: the \R{w16.affected.n} affected charts come from \R{w16.aff_repos} repositories, one of which holds \R{w16.aff_toprepo_pct}\% of them. A majority of the cohort (\RP{w16.affected}) still emitted the old workload APIs on the removal date, and \R{w16.ev_topday_pct}\% of the observed migrations happened on a single day in one repository, which produces the step in Fig.~\ref{fig:km} and the median of \R{w16.km_median} days. In the 1.22 and 1.25 waves no repository accounts for more than \R{w22.aff_toprepo_pct}\% and \R{w25.aff_toprepo_pct}\% of the affected charts, respectively.
+
+\subsection{RQ4: publisher and popularity}
+Table~\ref{tab:logit} reports the cross-sectional model. Charts from verified publishers had lower odds of emitting a removed API (odds ratio \R{rq4.or.verified_publisher}, 95\% CI \R{rq4.or.verified_publisher.lo}--\R{rq4.or.verified_publisher.hi}) after adjusting for activity, popularity and \texttt{kubeVersion}; recent release activity had the largest association (\R{rq4.or.active}, \R{rq4.or.active.lo}--\R{rq4.or.active.hi}); stars were not significantly associated. Raw shares tell the same story: \RP{rq4.removed.verified_publisher1} of charts from verified publishers against \RP{rq4.removed.verified_publisher0}, and among active charts \R{rq4.removed_active.verified_publisher1.pct}\% against \R{rq4.removed_active.verified_publisher0.pct}\%. Official and CNCF charts were too few among the affected (\R{rq4.removed.official1.n} of \R{rq4.removed.official1.N} official and \R{rq4.removed.cncf1.n} of \R{rq4.removed.cncf1.N} CNCF charts) to be modeled; we report them only descriptively.
+
+In the 1.22 wave, \RP{w22.ready.verified1} of verified-publisher charts were ready at the removal date against \RP{w22.ready.verified0} of the others. In the 1.25 wave the difference was smaller (\RP{w25.ready.verified1} against \RP{w25.ready.verified0}). Among affected charts that kept releasing, verification was not associated with faster migration once popularity was accounted for (Cox hazard ratios \R{w22.hr.verified}, 95\% CI \R{w22.hr.verified.lo}--\R{w22.hr.verified.hi}, for 1.22 and \R{w25.hr.verified}, \R{w25.hr.verified.lo}--\R{w25.hr.verified.hi}, for 1.25; the unadjusted log-rank tests gave $p=\R{w22.logrank_verified_p}$ and $p=\R{w25.logrank_verified_p}$), whereas popularity was: each unit of $\log(1+\text{stars})$ multiplied the migration hazard by \R{w22.hr.log_stars} (\R{w22.hr.log_stars.lo}--\R{w22.hr.log_stars.hi}) in 1.22 and by \R{w25.hr.log_stars} (\R{w25.hr.log_stars.lo}--\R{w25.hr.log_stars.hi}) in 1.25. Only \R{w22.n_verified} and \R{w25.n_verified} of the at-risk charts came from verified publishers, so these estimates are imprecise.
+
+\begin{table}[t]
+\centering
+\caption{Logistic regression of ``latest version emits a removed API'' (target 1.35) on chart attributes; odds ratios with repository-clustered 95\% CIs. Official and CNCF flags are omitted (too few affected charts) ($n=\R{rq4.lr.n}$ charts, \R{rq4.lr.clusters} repositories).}
+\label{tab:logit}
+\footnotesize
+\input{gen/tab_logit.tex}
+\end{table}
+
+\subsection{Validation of the migration search}
+\label{sec:validation}
+For a random sample of \R{mono22.n} affected charts per wave we rendered every stable version published after the removal date (up to 40 per chart) and compared the exhaustive sequence with the result of the search. The search found the same first migrated version (or correctly found none) for \R{mono16.agree.n}, \R{mono22.agree.n} and \R{mono25.agree.n} of the \R{mono22.n} charts in the 1.16, 1.22 and 1.25 waves. The two disagreements, both in the 1.25 wave, are the cases the method anticipates: one chart migrated and then re-introduced a removed API, and another migrated but all its later versions fail to render with default values, so the search, which starts from the newest renderable version, reported no migration. No chart in the samples had a migrated version earlier than the one the search reported.
+
+\subsection{Effect of emulating cluster discovery}
+\label{sec:stock}
+For a random sample of \R{stock.n} renderable charts we repeated the 1.35 render with the unmodified Helm binary and its built-in API set. The verdict changed for \R{stock.differ.n} chart (\R{stock.differ.pct}\%): \RP{stock.stock_aff} were affected with stock Helm against \RP{stock.emu_aff} with the emulated discovery. For the latest chart versions, discovery-based branching therefore barely changes the census; we keep the emulation because it reproduces what a cluster of the target release would answer, and we did not measure its effect on the historical renders of Section~\ref{sec:waves}.

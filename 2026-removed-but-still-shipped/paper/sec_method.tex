@@ -1,0 +1,62 @@
+\section{Research Questions}
+
+\begin{description}
+\item[RQ1] \emph{How many public Helm charts, in their latest version, still emit Kubernetes API versions that the oldest maintained Kubernetes release no longer serves, and which APIs are they?} This is the question an operator asks before upgrading: will the chart, as currently published, install on a supported cluster?
+\item[RQ2] \emph{Do charts declare their supported Kubernetes range through \texttt{kubeVersion}, and is the declaration consistent with the APIs they emit?} A chart that emits a removed API but declares a range that excludes the affected clusters fails early and explicitly; one that declares nothing, or an open-ended range, fails at apply time.
+\item[RQ3] \emph{When Kubernetes 1.16, 1.22 and 1.25 removed APIs, how many existing charts were ready, and how long did the others take to publish a migrated version?}
+\item[RQ4] \emph{Are publisher verification, official status, CNCF affiliation and popularity associated with readiness (RQ1, RQ3) and with migration speed (RQ3)?}
+\end{description}
+
+\section{Methodology}
+
+Figure~\ref{fig:pipeline} summarizes the pipeline. All collection and rendering ran on one shared virtual machine with 2 vCPUs (Ubuntu 24.04, Python 3.12), at low priority and with at most four concurrent renders (one for most of the run); no Kubernetes cluster was used.
+
+\begin{figure}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.32\columnwidth}>{\raggedright\arraybackslash}p{0.60\columnwidth}@{}}
+\toprule
+Step & Output \\
+\midrule
+1 Artifact Hub search API & \R{pop.ah_unique} Helm packages with publisher and popularity metadata \\
+2 Repository \texttt{index.yaml} & \R{pop.index_entries} (chart, version) entries with creation time and URL \\
+3 Latest version, \texttt{helm template} for 1.35 & RQ1, RQ2, RQ4 (cross-section) \\
+4 Per wave: last version before the removal release, then first migrated version & RQ3, RQ4 (longitudinal) \\
+5 Exhaustive re-render of a sample & validation of step 4 \\
+6 Analysis script & every number, table and figure \\
+\bottomrule
+\end{tabular}
+\caption{Data collection and analysis pipeline. Each step is one script in the replication package.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Population and sampling frame}
+On \R{pop.collect_date} we enumerated all packages of kind Helm through the public Artifact Hub search API~\cite{artifacthub}, including those flagged as deprecated, with 60 packages per request and a pause between requests. The API reported \R{pop.ah_total} packages and returned \R{pop.ah_unique} distinct package identifiers, hosted in \R{pop.repos} repositories. For each package we kept the repository flags that Artifact Hub exposes (verified publisher, official, CNCF), the package's own official flag, and its number of stars.
+
+We then downloaded the \texttt{index.yaml} of every repository served over HTTP(S) and flattened it into one row per chart version. \R{pop.repos_oci} repositories are OCI registries, which have no index and were excluded; \R{pop.repos_fail} further repositories returned an HTTP error, a timeout or an unparseable index. The \R{pop.repos_ok} usable indexes contain \R{pop.index_entries} chart-version entries.
+
+\subsection{Mirrors}\label{sec:method:dedup}
+Many Artifact Hub repositories republish charts of other projects with identical index entries. Counting each copy would inflate popular charts and their publishers' behavior. We treat chart versions with the same chart name, version string and creation timestamp as one chart and keep a single representative, preferring the copy from a verified publisher, then an official repository, then a CNCF repository, then the one with more stars. In the cross-section this removed \R{pop.cs_mirrors} of \R{pop.cs_before_dedup} packages; in the wave cohorts (where the key is the baseline version) it removed \R{w16.mirrors}, \R{w22.mirrors} and \R{w25.mirrors} charts for 1.16, 1.22 and 1.25.
+
+\subsection{Rendering and API matching}
+For every chart version we analyze, we download the archive from the URL in the index and run \texttt{helm template} (Helm \verHelm{}) with the chart's default values, \texttt{--include-crds}, a fixed release name and namespace, and \texttt{--kube-version} set to the target Kubernetes release. The flag sets \texttt{.Capabilities.KubeVersion}, so templates that choose the \texttt{apiVersion} by comparing versions behave as they would on that cluster, and it makes Helm enforce the chart's \texttt{kubeVersion} constraint.
+
+Many charts instead probe the cluster with \texttt{.Capabilities.APIVersions.Has}, either for a group/version (\texttt{policy/v1beta1}) or for a resource (\texttt{policy/v1/PodDisruptionBudget}). Offline, Helm answers these probes from the client library compiled into it, which still lists removed group/versions and lists no resources at all, so a stock \texttt{helm template} would send such charts down the wrong branch and overstate removed-API use. We therefore emulate the discovery of a vanilla cluster. For each target release we extracted the served (group, version, kind) triples from the OpenAPI specification checked into the Kubernetes repository at that release tag, dropping alpha APIs, and passed them to Helm with \texttt{--api-versions}. Because that flag only extends Helm's built-in set, we built Helm \verHelm{} from source with a six-line patch that makes it replace the set instead; the patch, the discovery sets and the build instructions are in the replication package. API groups added by CRDs or aggregated servers (e.g.\ Prometheus Operator, metrics) are absent from these sets, as they are from a fresh cluster. From the rendered stream we extract the top-level \texttt{apiVersion} and \texttt{kind} of every document. Each render is classified as \emph{ok}, \emph{kube-incompatible} (the chart's \texttt{kubeVersion} excludes the target), \emph{download error}, or \emph{render error} (mostly charts that require values without defaults, and charts whose declared dependencies are missing from the archive). Results are cached by (URL, target version).
+
+An (\texttt{apiVersion}, \texttt{kind}) pair is \emph{removed at} release $1.m$ if the official deprecation guide~\cite{k8sdeprecationguide} lists it as no longer served in $1.m$ or earlier. We transcribed the guide into a table of \R{tab.pairs} pairs removed in \R{tab.releases} releases (1.16 to 1.32), restricted to beta and GA APIs; it is part of the replication package. We cross-checked it against the table shipped with Pluto \verPluto{}~\cite{pluto}, which also covers alpha APIs and differs from the guide in a few entries. The guide lists no removal of a beta or GA API after 1.32 up to the release we target.
+
+\subsection{RQ1 and RQ2: cross-section}
+The \emph{target} for RQ1 is Kubernetes 1.35.0: on the collection date the project maintained 1.35, 1.36 and 1.37~\cite{k8sreleases}, so 1.35 is the oldest release on which a chart must work, and every removal up to 1.32 applies to it. For each Artifact Hub package in an HTTP repository we render the version that Artifact Hub reports as current, after excluding library charts, which cannot be rendered. A chart is \emph{affected} if its render emits at least one removed pair. We call a chart \emph{active} if its latest version was created in the 365 days before collection.
+
+For RQ2 we parse the \texttt{kubeVersion} field of the same versions. We count whether it is declared and whether it has an upper bound (a \texttt{<} comparator, a tilde, caret or hyphen range, or an exact version). We call a declaration \emph{contradictory} when its lower bound is at or above the release that removed an API the chart still emits, i.e.\ the chart claims support only for clusters on which it cannot work.
+
+\subsection{RQ3: removal waves}
+For each wave $W \in \{1.16, 1.22, 1.25\}$ with GitHub release date $D_W$, the cohort consists of the Artifact Hub charts that published at least one stable version (no semantic-versioning pre-release suffix) before $D_W$. The \emph{baseline} is the last stable version created before $D_W$, i.e.\ the newest version a user could have installed on the day the removal shipped. We render the baseline for Kubernetes $W$. The chart is \emph{ready} if the render succeeds and emits no pair removed in $W$, and \emph{affected} if it emits at least one. Only pairs removed exactly in $W$ count, so a chart is not charged in the 1.22 wave for a 1.16 removal.
+
+For an affected chart, the \emph{migration event} is the first stable version created at or after $D_W$ whose render for $W$ emits no pair removed in $W$. When a later version's \texttt{kubeVersion} excludes $W$ (for example \texttt{>=1.23}), we render it for the next target in \{1.25, 1.28, 1.31, 1.35\} that is newer than $W$. To bound the number of downloads, we first render the newest version; if it is still affected, the chart never migrated. Otherwise we locate the first migrated version by binary search over the versions created after $D_W$. Binary search assumes that once a chart has migrated it does not re-introduce the removed API; versions that cannot be rendered are treated as not migrated, and when the search meets a run of unrenderable versions it skips at most 10 of them before giving up on that run. We validated both choices by rendering every post-removal version (up to 40) of a random sample of affected charts per wave (Section~\ref{sec:validation}).
+
+The time to migration is the number of days from $D_W$ to the creation of the migrated version. Affected charts with no release at or after $D_W$ could not migrate and are reported separately. For the rest, charts that never migrated are right-censored at the collection date and we estimate the cumulative share migrated with the Kaplan--Meier estimator~\cite{kaplan1958}.
+
+\subsection{RQ4 and statistical analysis}
+Proportions are reported with Wilson 95\% confidence intervals~\cite{wilson1927}. Charts of the same repository share maintainers and tooling, so observations are not independent; we therefore fit models with standard errors clustered by repository. For RQ1 we fit a logistic regression of \emph{affected} on verified publisher, $\log(1+\text{stars})$, active, and \texttt{kubeVersion} declared, with cluster-robust (sandwich) errors~\cite{liang1986gee}; official and CNCF charts had too few affected charts for a stable estimate and are reported descriptively. For RQ3 we compare migration curves of verified and other publishers with the log-rank test and fit a Cox proportional hazards model~\cite{cox1972} on verified publisher and $\log(1+\text{stars})$ with robust variance clustered by repository~\cite{lin1989robust}. We report odds ratios and hazard ratios with 95\% confidence intervals as effect sizes. The analysis uses statsmodels~\cite{seabold2010statsmodels} and lifelines~\cite{davidson2019lifelines}; one script produces every number in the paper.

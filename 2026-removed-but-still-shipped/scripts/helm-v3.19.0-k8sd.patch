@@ -1,0 +1,18 @@
+diff --git a/pkg/action/install.go b/pkg/action/install.go
+index f81f657..9514045 100644
+--- a/pkg/action/install.go
++++ b/pkg/action/install.go
+@@ -274,7 +274,12 @@ func (i *Install) RunWithContext(ctx context.Context, chrt *chart.Chart, vals ma
+ 		if i.KubeVersion != nil {
+ 			i.cfg.Capabilities.KubeVersion = *i.KubeVersion
+ 		}
+-		i.cfg.Capabilities.APIVersions = append(i.cfg.Capabilities.APIVersions, i.APIVersions...)
++		if os.Getenv("HELM_REPLACE_API_VERSIONS") != "" && len(i.APIVersions) > 0 {
++			// k8s-dados patch: emulate the discovery of a real cluster instead of the client-go scheme
++			i.cfg.Capabilities.APIVersions = chartutil.VersionSet(i.APIVersions)
++		} else {
++			i.cfg.Capabilities.APIVersions = append(i.cfg.Capabilities.APIVersions, i.APIVersions...)
++		}
+ 		i.cfg.KubeClient = &kubefake.PrintingKubeClient{Out: io.Discard}
+ 
+ 		mem := driver.NewMemory()
