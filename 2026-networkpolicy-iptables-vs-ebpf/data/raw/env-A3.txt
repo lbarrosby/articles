@@ -1,0 +1,16 @@
+Sat Dec 12 01:20:04 AM UTC 2026
+Linux ebpf-lab-cp 6.8.0-151-generic #151-Ubuntu SMP PREEMPT_DYNAMIC Wed Nov 11 01:28:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Client Version: v1.33.6+k3s1
+Kustomize Version: v5.6.0
+Server Version: v1.33.6+k3s1
+NAME          STATUS   ROLES                  AGE    VERSION        INTERNAL-IP    EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION      CONTAINER-RUNTIME
+ebpf-lab-cp   Ready    control-plane,master   118s   v1.33.6+k3s1   192.0.2.11   <none>        Ubuntu 24.04.5 LTS   6.8.0-151-generic   containerd://2.1.5-k3s1.33
+ebpf-lab-w1   Ready    <none>                 103s   v1.33.6+k3s1   192.0.2.12   <none>        Ubuntu 24.04.5 LTS   6.8.0-151-generic   containerd://2.1.5-k3s1.33
+NAMESPACE     NAME                                      READY   STATUS    RESTARTS   AGE    IP          NODE          NOMINATED NODE   READINESS GATES
+bench         cli                                       1/1     Running   0          97s    10.42.0.5   ebpf-lab-cp   <none>           <none>
+bench         probe                                     1/1     Running   0          97s    10.42.0.6   ebpf-lab-cp   <none>           <none>
+bench         probe2                                    1/1     Running   0          95s    10.42.0.7   ebpf-lab-cp   <none>           <none>
+bench         srv-58bd6b754f-jcccw                      1/1     Running   0          97s    10.42.1.2   ebpf-lab-w1   <none>           <none>
+kube-system   coredns-6d668d687-984n8                   1/1     Running   0          111s   10.42.0.4   ebpf-lab-cp   <none>           <none>
+kube-system   local-path-provisioner-869c44bfbd-xhzfs   1/1     Running   0          111s   10.42.0.3   ebpf-lab-cp   <none>           <none>
+kube-system   metrics-server-7bfffcd44-l9nkb            1/1     Running   0          111s   10.42.0.2   ebpf-lab-cp   <none>           <none>

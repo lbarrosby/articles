@@ -1,0 +1,236 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\renewcommand{\rmdefault}{ptm}\normalfont
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.15}
+\usepackage[hidelinks]{hyperref}
+
+% ---- numbers: every measured value in the text is produced by scripts/analyze.py ----
+\input{gen/numbers.tex}
+\newcommand{\R}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[missing:\detokenize{#1}]}\fi}
+% ---- versions: copied from data/raw/versoes-*.txt (see README) ----
+\input{versions.tex}
+
+\newcommand{\cfgA}{\textsc{A}}
+\newcommand{\cfgB}{\textsc{B}}
+\pgfplotsset{
+  npaxis/.style={width=\columnwidth, height=4.6cm, xtick={0,1,2,3}, xticklabels={0,10,100,1000},
+    xlabel={NetworkPolicy objects selecting the server pod ($N$)}, grid=major, grid style={gray!25},
+    legend style={font=\scriptsize, draw=none, fill=none}, legend cell align=left,
+    tick label style={font=\footnotesize}, label style={font=\footnotesize}, enlarge x limits=0.08},
+  serA/.style={black, mark=square*, mark size=1.6pt, thick, error bars/y dir=both, error bars/y explicit, error bars/error bar style={solid, thin}},
+  serB/.style={blue!70!black, mark=*, mark size=1.6pt, thick, densely dashed, mark options={solid}, error bars/y dir=both, error bars/y explicit, error bars/error bar style={solid, thin}},
+}
+
+\begin{document}
+
+\title{What Does a NetworkPolicy Cost? An Interleaved Measurement of an iptables Data Path and Cilium's eBPF Data Path on a Small Virtualized Kubernetes Cluster}
+
+\author{\IEEEauthorblockN{Lucas Barros}
+\IEEEauthorblockA{Independent Researcher\\
+Rio de Janeiro, Brazil\\
+lucasbarros.kam@gmail.com\\
+ORCID: 0009-0001-8488-3597}}
+
+\maketitle
+
+\begin{abstract}
+Operators choosing between an \texttt{iptables}-based and an eBPF-based implementation of Kubernetes \texttt{NetworkPolicy} are usually told that eBPF is faster and scales better. We measured both on a deliberately modest test bed: a two-node K3s cluster of 2-vCPU virtual machines on a shared hypervisor, comparing the default K3s stack (flannel VXLAN, \texttt{kube-proxy} in \texttt{iptables} mode, kube-router policy controller) with Cilium \verCilium{} as eBPF \texttt{kube-proxy} replacement, for 0, 10, 100 and 1000 policies selecting the server pod. Sessions of the two configurations were interleaved in one night, with the cluster reinstalled at every change of configuration, and runs with at least \R{meta.steal_limit}\% steal time were classified as contended. In the sessions free of contention, the eBPF path was not faster: median HTTP latency at 500 requests/s was \R{cmp.lat_p50.np0.relmean}\% and maximum throughput \R{cmp.tput_qps.np0.relmean}\% relative to the \texttt{iptables} path without policies, and neither path slowed down measurably with up to 1000 policies on persistent connections. Cilium used \R{derived.cpu_w1_pp} and \R{derived.cpu_cp_pp} percentage points more CPU on the server and client nodes at equal load, and \R{derived.mem_cp_mib} and \R{derived.mem_w1_mib}\,MiB more memory on the control-plane and worker nodes. Its advantage was in the control plane: with 1000 policies a policy change took effect in \R{prop_allow.poolB.np1000.mean}\,ms (allow) and \R{prop_revoke.poolB.np1000.mean}\,ms (revoke), against \R{prop_allow.poolA.np1000.mean}\,ms and \R{prop_revoke.poolA.np1000.mean}\,ms for the \texttt{iptables}-based controller, while at 10 and 100 policies both took about one second. Between-session variability exceeded every data path difference: a session of the same configuration measured twelve days earlier delivered less than half the throughput, and two later sessions were disturbed by other tenants of the host. We release all raw data, scripts and the analysis that generates every number in the paper.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Kubernetes, NetworkPolicy, eBPF, Cilium, iptables, kube-proxy, container networking, performance measurement
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Kubernetes~\cite{burns2016borg} delegates the enforcement of its \texttt{NetworkPolicy} API to the cluster network plugin~\cite{k8snetpol}. Two families of implementations dominate practice. The first translates policies into \texttt{iptables} rules, usually combined with IP sets, next to the \texttt{iptables} rules that \texttt{kube-proxy} maintains for Services~\cite{k8svips,kuberouter}. The second attaches eBPF programs to the kernel data path and stores policy state in eBPF maps, as Cilium does~\cite{ciliumkpr,ciliummaps}. Operators who must choose between them are usually told that the eBPF path is faster and scales better with the number of rules. Evidence for packet filtering in general supports that claim~\cite{miano2019bpfiptables}, but an operator of a small cluster, running on virtual machines that share a physical host with other workloads, has little published data that matches that situation, and has even less data about the control-plane side of the question: how long a policy change takes to become effective.
+
+This paper reports a measurement study designed for that situation. We compare two complete, stock configurations of the same Kubernetes distribution on the same two virtual machines: (\cfgA) the default K3s stack, with flannel VXLAN, \texttt{kube-proxy} in \texttt{iptables} mode and the embedded kube-router policy controller; and (\cfgB) Cilium with its eBPF \texttt{kube-proxy} replacement and VXLAN tunnelling. For each configuration we vary the number of \texttt{NetworkPolicy} objects that select the server pod ($N \in \{0, 10, 100, 1000\}$) and measure request latency at a fixed rate, maximum closed-loop throughput, policy propagation time for allow and revoke operations, and node CPU and memory use.
+
+The study is deliberately modest in scale, and it is explicit about what a shared, virtualized test bed can and cannot show. A first measurement session of configuration \cfgA{} was taken twelve days before the rest of the experiment. When we repeated it on the day configuration \cfgB{} was measured, the same configuration on the same virtual machines delivered a very different throughput (Section~\ref{sec:session}). We therefore discarded the idea of comparing sessions taken on different days and adopted an interleaved design, \cfgA--\cfgB--\cfgA--\cfgB, with the cluster reinstalled at every change of configuration, and we report the earlier session only as evidence of between-session variability.
+
+The contributions of this paper are:
+\begin{itemize}
+\item A measurement of latency, throughput, policy propagation time, CPU and memory for an \texttt{iptables}-based and an eBPF-based \texttt{NetworkPolicy} implementation on the same small virtualized cluster, at 0, 10, 100 and 1000 policies, using an interleaved design with reinstallation at every change of configuration (Sections~\ref{sec:setup} and~\ref{sec:results}).
+\item Evidence that, at this scale and for persistent connections, the eBPF data path offers no latency or throughput benefit and costs more CPU and memory, while the number of policies affects neither data path measurably (RQ1, RQ2, RQ4).
+\item A measurement of policy propagation time for allow and revoke operations, showing parity up to 100 policies and a clear advantage of the eBPF implementation at 1000 policies (RQ3).
+\item A documented case of how misleading single-session measurements on a shared host can be: a twofold difference between two sessions of the same configuration, a spurious scaling trend, and two sessions disturbed by other tenants, together with the contention rule and sensitivity analyses we used to handle them (RQ5).
+\item A replication artifact with all raw outputs, the measurement scripts and a standard-library analysis script that generates every number, table and figure of the paper.
+\end{itemize}
+
+Section~\ref{sec:rq} states the research questions, Section~\ref{sec:setup} the setup, Section~\ref{sec:results} the results, Section~\ref{sec:discussion} discusses them and Section~\ref{sec:threats} lists threats to validity.
+
+\section{Background and Related Work}
+
+\subsection{NetworkPolicy and its enforcement}
+
+A \texttt{NetworkPolicy} selects pods by label and lists the peers and ports allowed to communicate with them. Pods are non-isolated by default; once at least one policy selects a pod for a direction, only the union of what the applicable policies allow is admitted, and policies are additive, so evaluation order does not change the result~\cite{k8snetpol}. The API server only stores the objects. A policy has an effect only if the network plugin implements it~\cite{k8snetpol}.
+
+\textbf{iptables-based enforcement.} K3s ships flannel as its default plugin, with VXLAN as the default backend~\cite{k3snetopts}, and embeds a policy controller built from the network policy controller library of kube-router, which writes \texttt{iptables} rules~\cite{k3snetsvc}. kube-router describes its controller as using IP sets together with \texttt{iptables}~\cite{kuberouter}. Service load balancing in this configuration is done by \texttt{kube-proxy}, whose Linux modes are \texttt{iptables}, \texttt{ipvs} and \texttt{nftables}; the Kubernetes documentation warns that in very large clusters the number of \texttt{iptables} rules makes rule updates slow~\cite{k8svips}.
+
+\textbf{eBPF-based enforcement.} The Berkeley Packet Filter began as an architecture for user-level packet capture~\cite{mccanne1993bsd}. Its extended form, eBPF, is an instruction set and execution environment inside the Linux kernel that allows kernel behaviour to be programmed at run time~\cite{vieira2020fast}, and the eXpress Data Path (XDP) uses it to run packet-processing programs in device driver context, integrated with the kernel network stack~\cite{hoiland2018xdp}. Cilium builds a Kubernetes network plugin on eBPF. It can fully replace \texttt{kube-proxy}~\cite{ciliumkpr}, and it keeps policy state in eBPF maps: each endpoint has a policy map whose entries are allowed combinations of security identity, port and protocol, with a default capacity of 16k entries~\cite{ciliummaps}. The data path therefore answers the question ``is this peer allowed?'' with a map lookup instead of a rule-list traversal.
+
+\subsection{Packet filtering with eBPF}
+
+Miano et al.\ present \texttt{bpf-iptables}, an eBPF-based firewall that emulates \texttt{iptables} filtering semantics, motivated by the scalability of \texttt{iptables} in the number of rules, and report higher throughput, particularly with many rules~\cite{miano2019bpfiptables}. The same group proposes Polycube, a framework for in-kernel network functions built on eBPF~\cite{miano2021framework}, and uses it to build a disaggregated Kubernetes network provider with a preliminary performance evaluation~\cite{parola2022disaggregated}. Scholz et al.\ study the performance of packet filtering with eBPF in two case studies, XDP and socket-level filters~\cite{scholz2018filtering}. Behl et al.\ argue for an evolutionary path in which eBPF modules extend the existing in-kernel infrastructure, using the Kubernetes CNI data path as the example~\cite{behl2023ebpf}. Beyond networking, eBPF is used for non-intrusive monitoring of containerized applications~\cite{cassagnes2020rise} and is surveyed as a basis for cloud-native observability, networking and security in telecommunication platforms~\cite{soldani2023ebpf}.
+
+\subsection{Performance of container networking}
+
+Suo et al.\ analyse representative container networks and find that network virtualization in containers adds non-negligible overhead over the physical network~\cite{suo2018analysis}. Zhuo et al.\ attribute the overhead of overlay networks to packets traversing the network stack twice on each host and propose Slim to avoid it~\cite{zhuo2019slim}. Qi et al.\ compare open-source CNI plugins qualitatively and quantitatively and analyse overheads that stem from the interaction with the data path and \texttt{iptables} and with the host network stack~\cite{qi2020understanding,qi2021assessing}. Kapo\v{c}ius benchmarks four CNI plugins in a physical data centre against a bare-metal baseline~\cite{kapocius2020performance}. Novianti and Basuki compare Flannel, Calico, Cilium, Antrea and kube-router on throughput and resource usage~\cite{novianti2021performance}, and Kang et al.\ evaluate Flannel, WeaveNet and kube-router for publish/subscribe workloads on a hybrid edge/cloud cluster~\cite{kang2021comprehensive}. These studies compare plugins as data paths; they do not vary the number of policies.
+
+The closest work to ours is that of Budigiri et al., who evaluate the performance overhead of network policies in the eBPF-based data paths of Calico and Cilium for low-latency edge use cases and conclude that network policies are a suitable low-overhead security mechanism~\cite{budigiri2021network}. Li et al.\ address a different aspect of policies, their verification~\cite{li2020kano}. Among the works we surveyed we did not find one that, for the same cluster, (i) contrasts an \texttt{iptables}-based controller with an eBPF data path while varying the number of policy objects, (ii) measures policy propagation time for both allow and revoke operations, and (iii) interleaves the configurations in time to control for drift of a shared host. That is the gap this paper addresses, at small scale.
+
+\subsection{Measuring on shared infrastructure}
+
+Performance measured on shared or virtualized infrastructure varies between runs and between days. Maricq et al.\ show that even nominally identical bare-metal servers yield different results across runs and provide statistical guidance~\cite{maricq2018taming}; Leitner and Cito codify and test hypotheses about performance variation in public IaaS clouds~\cite{leitner2016patterns}; Mytkowicz et al.\ show that innocuous aspects of an experimental setup can bias conclusions~\cite{mytkowicz2009producing}; and Hoefler and Belli find that performance reports often leave unclear whether an improvement is deterministic or observed by chance, and propose reporting rules~\cite{hoefler2015scientific}. We follow that line: we repeat, interleave, report dispersion, and use non-parametric statistics~\cite{mann1947test,efron1979bootstrap,vargha2000critique}.
+
+\section{Research Questions}
+\label{sec:rq}
+
+\begin{itemize}
+\item \textbf{RQ1 (data path baseline).} With no policy installed ($N=0$), how do request latency at a fixed rate and maximum throughput differ between configuration \cfgA{} (flannel, \texttt{kube-proxy} \texttt{iptables}, kube-router controller) and configuration \cfgB{} (Cilium eBPF)?
+\item \textbf{RQ2 (cost of policies on the data path).} How do latency and throughput change in each configuration as the number of policies selecting the server grows from 0 to 1000?
+\item \textbf{RQ3 (control plane).} How long does a policy change take to become effective (allow and revoke), and how does that time depend on the number of existing policies?
+\item \textbf{RQ4 (resources).} What node CPU and memory does each configuration use under the same load, and how long does it take to create the policy sets?
+\item \textbf{RQ5 (stability of the evidence).} How much do results for the same configuration differ between sessions on the shared host, and what does that imply for the comparison?
+\end{itemize}
+Section~\ref{sec:explore} additionally documents exploratory measurements outside the interleaved design, which host contention left inconclusive.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Hardware and virtualization}
+
+All measurements ran on two virtual machines hosted by one physical server: a dual-socket Intel Xeon E5-2650~v2 (2.60\,GHz, 2$\times$8 cores, 32 hardware threads) with 128\,GB of RAM, running Proxmox VE \verProxmox{} (kernel \verHostKernel{}, QEMU \verQemu{}). The server is a production virtualization host, not a dedicated test bed. During the experiment it ran other virtual machines that we did not control, its one-minute load average ranged from \R{host.loadmin} to \R{host.loadmax} with a mean of \R{host.loadmean} (32 hardware threads; sampled every 10\,s during the December sessions), and part of its swap was in use. Each of the two test virtual machines has 2~vCPUs (CPU type \texttt{host}), 3\,GB of RAM, a 16\,GB virtual disk and one virtio network interface on the same Linux bridge, and runs Ubuntu 24.04.5 LTS with kernel \verGuestKernel{}. No vCPU pinning or other isolation was applied, because we were not allowed to change the host. Table~\ref{tab:versions} lists software versions.
+
+\begin{table}[t]
+\caption{Software versions (identical in all sessions unless noted)}
+\label{tab:versions}
+\centering
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Component & Version \\
+\midrule
+Kubernetes distribution & K3s \verKthrees{} \\
+Container runtime & containerd \verContainerd{} \\
+Guest OS / kernel & Ubuntu 24.04.5 LTS / \verGuestKernel{} \\
+ & (session \texttt{A}: \verGuestKernelOld) \\
+\texttt{iptables} (guest) & \verIptables{} \\
+\cfgA: CNI & flannel (bundled in K3s), VXLAN backend \\
+\cfgA: Services & \texttt{kube-proxy} (bundled), \texttt{iptables} mode \\
+\cfgA: policy controller & kube-router netpol \verKubeRouter{} (bundled) \\
+\cfgB: CNI, Services, policy & Cilium \verCilium{} (Helm chart \verCiliumChart{}) \\
+Load generator and server & Fortio \verFortio{} (\texttt{fortio/fortio:\verFortio}) \\
+Propagation probe & Python \verPython{} (\texttt{python:3.12-alpine}) \\
+Hypervisor & Proxmox VE \verProxmox{}, QEMU \verQemu{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Configurations}
+
+\textbf{Configuration \cfgA{}} is K3s installed with its defaults, except that the bundled ingress controller and service load balancer are disabled (\texttt{-{}-disable traefik -{}-disable servicelb}). Pod networking is flannel with the VXLAN backend, Services are implemented by \texttt{kube-proxy} in \texttt{iptables} mode (confirmed in the K3s log), and policies are enforced by the embedded kube-router controller. The guest \texttt{iptables} binary uses the \texttt{nf\_tables} backend, so the rules are \texttt{iptables} rules executed by the nftables kernel subsystem. This is what a default installation on this operating system produces, and it is the ``iptables path'' of this paper; we did not test the legacy \texttt{iptables} backend, \texttt{ipvs}, or the native \texttt{nftables} mode of \texttt{kube-proxy}.
+
+\textbf{Configuration \cfgB{}} is the same K3s version installed with flannel, the embedded policy controller and \texttt{kube-proxy} disabled (\texttt{-{}-flannel-backend=none}, \texttt{-{}-disable-network-policy} and \texttt{-{}-disable-kube-proxy}), plus Cilium installed from its Helm chart with \texttt{kubeProxyReplacement=true}, \texttt{routingMode=tunnel}, \texttt{tunnelProtocol=vxlan}, one operator replica and Hubble disabled. Both configurations therefore encapsulate inter-node pod traffic in VXLAN. All other Cilium settings are chart defaults. In particular, the agent reports legacy host routing and \texttt{iptables}-based masquerading, so configuration \cfgB{} is not free of \texttt{iptables}; what moves to eBPF is pod connectivity, Service load balancing and policy enforcement.
+
+The two configurations differ in more than policy enforcement: the CNI plugin and the Service implementation change too. We treat $N=0$ as the data path baseline of each configuration (RQ1) and read the cost of policies from the change relative to that baseline inside each configuration (RQ2).
+
+\subsection{Topology and workload}
+
+The cluster has one control-plane node and one worker. A Fortio server pod (\texttt{srv}) runs on the worker behind a ClusterIP Service; a Fortio client pod (\texttt{cli}) and a probe pod run on the control-plane node. Every request therefore crosses the virtual network between the two virtual machines, through the Service virtual IP. Note that the client shares its 2-vCPU node with the Kubernetes control plane.
+
+Fortio runs at a specified request rate, records a histogram of response times and computes percentiles~\cite{fortio}. We use two HTTP/1.1 workloads against the server's \texttt{/echo} endpoint, both with persistent connections (Fortio's default):
+\begin{itemize}
+\item \emph{Fixed rate}: 500 requests/s over 8 connections for 30\,s. This yields 15\,000 requests per run and is used for latency percentiles and for CPU at equal work.
+\item \emph{Maximum throughput}: no rate limit (\texttt{-qps 0}), 16 connections, 30\,s, closed loop.
+\end{itemize}
+
+\subsection{Policy sets}
+
+For $N>0$ we create $N$ \texttt{NetworkPolicy} objects in the workload namespace, all selecting the server pod for ingress. One of them allows the client on TCP port 8080. The other $N-1$ each allow one distinct, non-existent peer label on one of 900 distinct ports. All $N$ objects therefore apply to the server pod, and the client's traffic is admitted by exactly one of them. This construction stresses the number of policy objects that the controller must process for one pod. It does not create $N$ distinct real peers; Section~\ref{sec:threats} discusses the consequence.
+
+\subsection{Metrics}
+
+\textbf{Latency and throughput} come from Fortio's JSON output. Fortio reports p50, p75, p90, p99 and p99.9; we recompute percentiles, including p95, from the exported histogram by linear interpolation inside the bucket. For the percentiles that Fortio does report, our recomputation differs from Fortio's values by \R{meta.maxpctdev_text}\% at most.
+
+\textbf{Policy propagation time.} With the $N$ policies in place, the probe pod is denied. A Python loop in the probe pod issues one HTTP request to the Service every 20\,ms with a 250\,ms timeout and logs the outcome with a timestamp. After 4\,s, the harness reads the clock of the control-plane node, then applies (\emph{allow}) or deletes (\emph{revoke}) an additional policy that admits the probe. Propagation time is the interval from that clock reading to the first probe sample from which the target state (success for allow, failure for revoke) holds for at least 1\,s. The interval includes the \texttt{kubectl} round trip to the API server. Because a denied request only returns after the 250\,ms timeout, allow times are quantized to roughly 250\,ms, and revoke times to roughly 20\,ms plus the request duration. There is no propagation measurement at $N=0$, since without any policy the probe is not denied.
+
+\textbf{CPU and memory.} Before and after each Fortio run the harness reads the aggregate line of \texttt{/proc/stat} on both nodes; CPU use is the non-idle share (idle and iowait excluded) of both vCPUs during the run. Memory is the ``used'' column of \texttt{free -m} on each node after the run. In the sessions of December 11 and 12 the harness also derives steal time from the same \texttt{/proc/stat} readings and records the host's one-minute load average at the end of each run. We also record the wall-clock time of \texttt{kubectl apply} for each policy set, the number of lines of \texttt{iptables-save} on both nodes and, for \cfgB, the size of the dump of Cilium's eBPF policy maps.
+
+\subsection{Procedure, repetitions and sessions}
+
+A \emph{session} is one pass of the following script on an installed cluster: for $N=0$, five fixed-rate runs followed by five maximum-throughput runs, 3\,s apart; then, for $N=10$, 100 and 1000 in that order: create the policy set, wait 30\,s, repeat the ten runs, perform five allow/revoke propagation pairs, delete the policy set and wait 20\,s. A session thus contains 40 Fortio runs and 30 propagation measurements and takes \R{host.sessmin_lo} to \R{host.sessmin_hi} minutes of measurement.
+
+Table~\ref{tab:sessinfo} in Section~\ref{sec:results} lists the sessions. Session \texttt{A} was measured on November 29, 2026, with guest kernel \verGuestKernelOld. All other sessions were measured back to back in the night of December 11 to 12, 2026, with guest kernel \verGuestKernel, in the planned order \texttt{A2}, \texttt{B}, \texttt{A3}, \texttt{B2}. Session \texttt{A2} used the cluster installed for session \texttt{A}, after the virtual machines had been powered off for twelve days and booted again. Before each later session we uninstalled K3s on both nodes, removed leftover CNI state, rebooted both virtual machines and installed the next configuration with the same K3s version and, for \cfgB, the same pinned Cilium chart version.
+
+\textbf{Disturbed sessions and exclusion rule.} A few minutes into session \texttt{B2}, other tenants of the host started a burst of activity: the host load average rose above 30 and steal time inside the test virtual machines reached up to \R{sessinfo.B2.stealmaxrun}\% of vCPU time in individual runs, against at most \R{derived.steal_pre_b2}\% in any run of the three earlier December sessions. We then fixed the following rule, before running anything else: a run is \emph{contended} when steal time on either node is at least \R{meta.steal_limit}\% during the run; a session is \emph{clean} when none of its 40 runs is contended, and \emph{disturbed} otherwise; the primary comparison pools the clean sessions of each configuration. Disturbed sessions are excluded as a whole, because propagation measurements have no per-measurement steal record, and they are reported separately with sensitivity analyses (Section~\ref{sec:session}).
+
+To replace \texttt{B2} we waited until the host's one-minute and five-minute load averages stayed below 21 for three consecutive one-minute readings, reinstalled configuration \cfgB{} and ran session \texttt{B3}. Contention returned during its third level, so \texttt{B3} is disturbed as well. We waited for the same calm criterion again and ran session \texttt{B4} on the installation of \texttt{B3}, without reinstalling, to fit the time window in which the host owner could keep one of the other tenants idle. \texttt{B4} is clean. The primary comparison therefore pools \texttt{A2} and \texttt{A3} (configuration \cfgA) against \texttt{B} and \texttt{B4} (configuration \cfgB), with $n=10$ runs per workload and level on each side. The resulting order of clean sessions, \cfgA--\cfgB--\cfgA--\cfgB, is the planned one, but the last \cfgB{} session ran about two and a half hours later than planned and on an installation that had already served one session.
+
+\subsection{Statistical analysis}
+
+For each metric, configuration and level we report the mean and the sample standard deviation over runs; medians, quartiles and extremes are in the artifact. To compare two groups we use the two-sided Mann--Whitney $U$ test~\cite{mann1947test}, computed exactly when there are no ties, and report the Vargha--Delaney $\hat{A}_{12}$ effect size, the probability that a run of the second group exceeds a run of the first~\cite{vargha2000critique}. We also report a 95\% percentile bootstrap confidence interval~\cite{efron1979bootstrap} for the relative difference of means, from \R{meta.nboot} resamples stratified by session, with a fixed seed. Because many comparisons are made, $p$-values within each family (the \R{cmp.ntests} \cfgA-versus-\cfgB{} comparisons, and the \R{scale.ntests} within-configuration scaling comparisons) are adjusted with Holm's step-down procedure, and we call a difference significant when the adjusted $p$ is below 0.05. Runs inside one session are not independent of each other, so these tests are a screening device rather than a guarantee; Section~\ref{sec:threats} returns to this.
+
+\input{sec_results.tex}
+
+\input{sec_explore.tex}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{What the comparison says, and to whom.} For a small cluster with a request/response workload over persistent connections, replacing the default K3s network stack by Cilium did not buy data path performance. Without policies, median latency differed by \R{cmp.lat_p50.np0.relmean}\% and maximum throughput by \R{cmp.tput_qps.np0.relmean}\%, both in favour of the \texttt{iptables} path, and Cilium's agents consumed a visible share of nodes this small. This does not contradict results that show eBPF filtering ahead of \texttt{iptables} at high rule counts~\cite{miano2019bpfiptables}: in our \texttt{iptables} configuration, established connections bypass the per-policy rules through a connection-tracking rule, so the rule count is not exercised per packet, and the single 2-vCPU client is far from the packet rates at which per-packet overheads dominate. It is consistent with the conclusion of Budigiri et al.\ that network policies are a low-overhead mechanism~\cite{budigiri2021network}, and adds that at this scale the statement holds for the \texttt{iptables}-based controller as well.
+
+\textbf{Where the implementations differ.} The measurable difference is in how fast a policy change reaches the data path when many policies exist. The kube-router controller embedded in K3s needed about \R{derived.prop_extra_ms}\,ms more at 1000 policies than at 10, for allow and revoke alike, while Cilium's propagation time did not depend on $N$. We did not instrument the controllers, so we do not claim a mechanism; the growth of the \texttt{iptables-save} dump with $N$ in configuration \cfgA{} (Section~\ref{sec:results}) is compatible with a controller that rewrites a rule set whose size grows with the number of policies, which is the update cost that the Kubernetes documentation describes for \texttt{kube-proxy} in \texttt{iptables} mode~\cite{k8svips}. For environments in which revocation latency is a security property, for example when a compromised workload must be cut off, this is the relevant result, and it should be re-measured at the policy counts and churn rates of the target cluster.
+
+\textbf{What the fixed cost means.} The extra CPU and memory of configuration \cfgB{} are a fixed cost of running the Cilium agent, operator and Envoy pods, not a per-request cost that grows with load: at maximum throughput the CPU cost per request differs by \R{cmp.tput_cpu_req.np0.relmean}\%, against \R{cmp.lat_cpu_w1.np0.relmean}\% for server-node CPU at the fixed rate. On nodes with 2~vCPUs and 3\,GB this fixed cost is a visible fraction of the machine; on larger nodes it would be proportionally smaller. Cilium also provides functions that the default stack lacks and that we did not evaluate as benefits, such as L7-aware policies (Section~\ref{sec:explore}).
+
+\textbf{Methodological lesson.} The most transferable result may be the negative one about method. Had we compared the November session of the \texttt{iptables} configuration with the clean December sessions of Cilium, we would have reported a throughput advantage of \R{sens.novA.tput_qps.np0.relmean}\% for eBPF without policies and \R{sens.novA.tput_qps.np1000.relmean}\% with 1000 policies, and \texttt{iptables} latency that grows with the number of policies. Had we kept the planned design and pooled session \texttt{B2} without looking at steal time, we would have reported a throughput deficit of \R{sens.planned.tput_qps.np0.relmean}\% for Cilium instead of \R{cmp.tput_qps.np0.relmean}\%. Both statements would have been artefacts of the host, with opposite signs. Recording steal time per run, interleaving configurations, replicating sessions and fixing an exclusion rule cost little and changed the conclusions, in line with earlier warnings about performance variability and measurement bias~\cite{maricq2018taming,leitner2016patterns,mytkowicz2009producing,hoefler2015scientific}.
+
+\section{Threats to Validity}
+\label{sec:threats}
+
+\textbf{Shared, virtualized host (internal validity).} The physical server ran unrelated production virtual machines during all sessions, with a load average near half of its hardware threads and swap in use. We could not pin vCPUs, isolate cores, or quiesce the other tenants. Steal time recorded inside the test virtual machines was low in the four sessions of the primary comparison (session means between \R{host.stealmin}\% and \R{host.stealmax}\% of vCPU time during runs, worst run \R{host.stealpeak_clean}\%), but session \texttt{B2} shows that the host can change abruptly. Our exclusion of that session was decided after seeing its data, which is a form of analyst flexibility; we mitigate it by stating the rule, reporting the session in full and showing how the conclusions change when it is included (Section~\ref{sec:session}). The host also runs scheduled backups of other virtual machines, on that night from 04:30 to 04:46 and from 05:30 to 06:16 UTC. No Fortio run of a clean session overlaps them; \R{sessinfo.B4.propinbackup} of the 30 propagation measurements of session \texttt{B4} and the harness calibration do. Steal time also does not capture contention for memory bandwidth, caches, or the host network stack. Session \texttt{A}, measured twelve days earlier, shows how large the effect of the day can be (Section~\ref{sec:session}); steal time and host load were not recorded for that session, so we cannot attribute its lower performance to a specific cause. Interleaving and reinstalling reduce, but do not remove, this threat: the December sessions span about \R{host.campaign_hours} hours of one night, and two clean sessions per configuration cannot characterize longer-term variability. Session \texttt{B4} was not preceded by a reinstallation, unlike \texttt{B} and \texttt{A3}; the two clean \cfgB{} sessions differ from each other by up to \R{derived.BvsB4_tput_maxabs}\% in median throughput, which bounds how much of the \cfgA-versus-\cfgB{} throughput difference can be trusted.
+
+\textbf{Small cluster and co-located client.} Two nodes with 2~vCPUs each are far from a production-size cluster. The load generator runs on the control-plane node and competes with the API server, the datastore and, in \cfgB, the Cilium agent and operator, for the same two vCPUs. In the maximum-throughput workload both nodes are close to CPU saturation, so that workload measures how many requests the whole 4-vCPU system completes, not the capacity of the data path alone. Results may not transfer to larger nodes, to more nodes, or to physical network interfaces with offload features, which prior work identifies as an important factor for overlay performance~\cite{qi2021assessing}.
+
+\textbf{Synthetic workload and policy set.} The workload is a single HTTP echo service with persistent connections and small messages. With persistent connections almost all packets belong to established flows, so the main design does not exercise per-connection policy evaluation, and our attempt to measure a connection-per-request workload was lost to host contention (Section~\ref{sec:explore}). The data path conclusions of this paper do not extend to workloads dominated by connection setup. The $N-1$ filler policies reference peers that do not exist. This makes the controller in \cfgA{} generate per-policy \texttt{iptables} chains (the \texttt{iptables-save} dump on the worker grows from \R{iptlines.A3.np10.w1} to \R{iptlines.A3.np1000.w1} lines between $N=10$ and $N=1000$), but in \cfgB{} a policy whose peer selects no endpoint adds no entry to the eBPF policy map of the server endpoint. Our $N$ therefore scales the number of API objects and the control-plane work, not the number of distinct allowed peers; clusters whose policies reference many real peers or CIDR ranges may behave differently. Only ingress policies in one namespace were used, and only the standard \texttt{NetworkPolicy} API.
+
+\textbf{Confounded configurations (construct validity).} \cfgA{} and \cfgB{} differ in CNI plugin, Service implementation and policy engine at once. Differences at $N=0$ cannot be attributed to policy enforcement, and differences in how results change with $N$ compare two complete stacks rather than two isolated mechanisms. Node-level CPU and memory include everything that runs on the node, including the Kubernetes control plane and, in \cfgB, the Cilium agent, and the placement of system pods differed between configurations (Section~\ref{sec:results}). The propagation metric includes the \texttt{kubectl} round trip and has the quantization described in Section~\ref{sec:setup}.
+
+\textbf{One version of each component.} We tested one K3s release, one Cilium release, one kernel and one \texttt{iptables} backend (\texttt{nf\_tables}). Other versions, \texttt{kube-proxy} in \texttt{ipvs} or native \texttt{nftables} mode, other \texttt{iptables}-based controllers such as Calico's, native routing instead of VXLAN, or Cilium options such as Hubble, could change the picture.
+
+\textbf{Statistical conclusion validity.} Each level has five runs per session and two sessions per configuration in the primary comparison. Runs within a session share the session's conditions, so the effective sample size is smaller than the number of runs, and the Mann--Whitney test and bootstrap intervals understate uncertainty about what a third session would show. Where the two sessions of the same configuration disagree with each other (Table~\ref{tab:sessions-med}), pooled differences smaller than that disagreement should not be trusted. Thirty-second runs do not capture slow effects such as garbage collection in the control plane or periodic resynchronization.
+
+\textbf{Order effects.} Levels were always measured in increasing order of $N$ and the fixed-rate runs always preceded the throughput runs, so effects of $N$ are confounded with time since installation within a session.
+
+\section{Conclusion}
+
+We compared the default \texttt{iptables}-based network stack of K3s with Cilium's eBPF data path on a two-node, 2-vCPU-per-node virtualized cluster, with up to 1000 \texttt{NetworkPolicy} objects selecting the server pod. In sessions free of host contention, the eBPF configuration was not faster on the data path (median latency \R{cmp.lat_p50.np0.relmean}\%, maximum throughput \R{cmp.tput_qps.np0.relmean}\% without policies), used more CPU and \R{derived.mem_cp_mib} to \R{derived.mem_w1_mib}\,MiB more memory per node, and neither configuration slowed down with the number of policies for persistent connections. The eBPF configuration propagated policy changes faster when many policies existed: \R{prop_allow.poolB.np1000.mean}\,ms against \R{prop_allow.poolA.np1000.mean}\,ms for an allow at 1000 policies, with no difference at 10 and 100. Variability between sessions on the shared host was larger than any data path difference, and we showed two ways in which ignoring it would have produced wrong conclusions.
+
+The study is small: two clean sessions per configuration in one night, one version of each component, one synthetic workload. Future work should repeat the design on dedicated hardware and with more sessions, include connection-per-request and many-peer policy workloads in the interleaved design, add other \texttt{iptables}-based controllers and the native \texttt{nftables} mode of \texttt{kube-proxy}, and instrument the controllers to attribute propagation time to its components.
+
+\section*{Data and Artifact Availability}
+
+The raw Fortio outputs, propagation traces, per-run CPU, memory, steal and host-load records, environment and version captures, the measurement scripts (original and corrected versions) and the analysis script that generates every number, table and figure in this paper are packaged as a replication artifact. The artifact will be published at \texttt{[repository URL to be added]} and archived with DOI \texttt{[DOI to be added]}. The analysis uses only the Python standard library.
+
+\section*{Declaration of Generative AI Use}
+
+A generative AI assistant (Anthropic Claude, operated as a command-line coding agent) was used extensively in this work. Under the author's direction, the assistant reconstructed the methodology of the first session from the existing scripts and logs, corrected and extended the measurement scripts, executed the December measurement sessions on the author's infrastructure, wrote the analysis script, retrieved and checked bibliographic metadata, and drafted the text of this paper. Every number in the paper is produced by the analysis script from the raw data. The author reviewed the scripts, the data, the analysis and the text, and takes full responsibility for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

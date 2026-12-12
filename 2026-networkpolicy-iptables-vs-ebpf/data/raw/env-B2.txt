@@ -1,0 +1,21 @@
+Sat Dec 12 02:12:34 AM UTC 2026
+Linux ebpf-lab-cp 6.8.0-151-generic #151-Ubuntu SMP PREEMPT_DYNAMIC Wed Nov 11 01:28:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Client Version: v1.33.6+k3s1
+Kustomize Version: v5.6.0
+Server Version: v1.33.6+k3s1
+NAME          STATUS   ROLES                  AGE     VERSION        INTERNAL-IP    EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION      CONTAINER-RUNTIME
+ebpf-lab-cp   Ready    control-plane,master   3m32s   v1.33.6+k3s1   192.0.2.11   <none>        Ubuntu 24.04.5 LTS   6.8.0-151-generic   containerd://2.1.5-k3s1.33
+ebpf-lab-w1   Ready    <none>                 3m15s   v1.33.6+k3s1   192.0.2.12   <none>        Ubuntu 24.04.5 LTS   6.8.0-151-generic   containerd://2.1.5-k3s1.33
+NAMESPACE     NAME                                      READY   STATUS    RESTARTS   AGE     IP             NODE          NOMINATED NODE   READINESS GATES
+bench         cli                                       1/1     Running   0          2m14s   10.42.1.90     ebpf-lab-cp   <none>           <none>
+bench         probe                                     1/1     Running   0          2m14s   10.42.1.50     ebpf-lab-cp   <none>           <none>
+bench         probe2                                    1/1     Running   0          2m12s   10.42.1.97     ebpf-lab-cp   <none>           <none>
+bench         srv-58bd6b754f-76tk2                      1/1     Running   0          2m14s   10.42.0.232    ebpf-lab-w1   <none>           <none>
+kube-system   cilium-envoy-mhfzw                        1/1     Running   0          3m8s    192.0.2.11   ebpf-lab-cp   <none>           <none>
+kube-system   cilium-envoy-vk628                        1/1     Running   0          3m8s    192.0.2.12   ebpf-lab-w1   <none>           <none>
+kube-system   cilium-fb72w                              1/1     Running   0          3m8s    192.0.2.12   ebpf-lab-w1   <none>           <none>
+kube-system   cilium-ncklz                              1/1     Running   0          3m8s    192.0.2.11   ebpf-lab-cp   <none>           <none>
+kube-system   cilium-operator-bd6bc555c-sjxx4           1/1     Running   0          3m8s    192.0.2.11   ebpf-lab-cp   <none>           <none>
+kube-system   coredns-6d668d687-6wjqd                   1/1     Running   0          3m26s   10.42.0.181    ebpf-lab-w1   <none>           <none>
+kube-system   local-path-provisioner-869c44bfbd-hdlxq   1/1     Running   0          3m26s   10.42.0.52     ebpf-lab-w1   <none>           <none>
+kube-system   metrics-server-7bfffcd44-bcnxk            1/1     Running   0          3m26s   10.42.0.10     ebpf-lab-w1   <none>           <none>

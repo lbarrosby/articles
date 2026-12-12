@@ -1,0 +1,120 @@
+Endpoint ID: 253
+Path: /sys/fs/bpf/tc/globals/cilium_policy_v3_00253
+
+POLICY   DIRECTION   IDENTITY   PORT/PROTO   PROXY PORT   AUTH TYPE   BYTES   PACKETS   PREFIX   COOKIE
+Allow    Ingress     0          ANY          NONE         disabled    11056   136       0        0
+Allow    Ingress     11         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     12         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     13         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     14         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      0          ANY          NONE         disabled    -       -         0        0
+Allow    Egress      11         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      12         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      13         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      14         ANY          NONE         disabled    -       -         0        0
+
+
+Endpoint ID: 320
+Path: /sys/fs/bpf/tc/globals/cilium_policy_v3_00320
+
+POLICY   DIRECTION   IDENTITY   PORT/PROTO   PROXY PORT   AUTH TYPE   BYTES    PACKETS   PREFIX   COOKIE
+Allow    Ingress     0          ANY          NONE         disabled    148176   1699      0        0
+Allow    Ingress     11         ANY          NONE         disabled    12032    123       0        0
+Allow    Ingress     12         ANY          NONE         disabled    -        -         0        0
+Allow    Ingress     13         ANY          NONE         disabled    -        -         0        0
+Allow    Ingress     14         ANY          NONE         disabled    -        -         0        0
+Allow    Egress      0          ANY          NONE         disabled    13099    88        0        0
+Allow    Egress      11         ANY          NONE         disabled    -        -         0        0
+Allow    Egress      12         ANY          NONE         disabled    -        -         0        0
+Allow    Egress      13         ANY          NONE         disabled    -        -         0        0
+Allow    Egress      14         ANY          NONE         disabled    -        -         0        0
+
+
+Endpoint ID: 444
+Path: /sys/fs/bpf/tc/globals/cilium_policy_v3_00444
+
+POLICY   DIRECTION   IDENTITY   PORT/PROTO   PROXY PORT   AUTH TYPE   BYTES    PACKETS   PREFIX   COOKIE
+Allow    Ingress     0          ANY          NONE         disabled    869590   4320      0        0
+Allow    Ingress     11         ANY          NONE         disabled    -        -         0        0
+Allow    Ingress     12         ANY          NONE         disabled    -        -         0        0
+Allow    Ingress     13         ANY          NONE         disabled    -        -         0        0
+Allow    Ingress     14         ANY          NONE         disabled    -        -         0        0
+Allow    Egress      0          ANY          NONE         disabled    46972    371       0        0
+Allow    Egress      11         ANY          NONE         disabled    -        -         0        0
+Allow    Egress      12         ANY          NONE         disabled    -        -         0        0
+Allow    Egress      13         ANY          NONE         disabled    -        -         0        0
+Allow    Egress      14         ANY          NONE         disabled    -        -         0        0
+
+
+Endpoint ID: 1005
+Path: /sys/fs/bpf/tc/globals/cilium_policy_v3_01005
+
+POLICY   DIRECTION   IDENTITY   PORT/PROTO   PROXY PORT   AUTH TYPE   BYTES   PACKETS   PREFIX   COOKIE
+Allow    Ingress     1          ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     7842       8080/TCP     NONE         disabled    -       -         24       0
+Allow    Egress      0          ANY          NONE         disabled    -       -         0        0
+Allow    Egress      11         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      12         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      13         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      14         ANY          NONE         disabled    -       -         0        0
+
+
+Endpoint ID: 2155
+Path: /sys/fs/bpf/tc/globals/cilium_policy_v3_02155
+
+POLICY   DIRECTION   IDENTITY   PORT/PROTO   PROXY PORT   AUTH TYPE   BYTES   PACKETS   PREFIX   COOKIE
+Allow    Ingress     0          ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     11         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     12         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     13         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     14         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      0          ANY          NONE         disabled    9080    74        0        0
+Allow    Egress      11         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      12         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      13         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      14         ANY          NONE         disabled    -       -         0        0
+
+
+Endpoint ID: 3820
+Path: /sys/fs/bpf/tc/globals/cilium_policy_v3_03820
+
+POLICY   DIRECTION   IDENTITY   PORT/PROTO   PROXY PORT   AUTH TYPE   BYTES   PACKETS   PREFIX   COOKIE
+Allow    Ingress     0          ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     11         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     12         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     13         ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     14         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      0          ANY          NONE         disabled    -       -         0        0
+Allow    Egress      11         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      12         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      13         ANY          NONE         disabled    -       -         0        0
+Allow    Egress      14         ANY          NONE         disabled    -       -         0        0
+
+
+ENDPOINT   POLICY (ingress)   POLICY (egress)   IDENTITY   LABELS (source:key[=value])                                                      IPv6   IPv4          STATUS   
+           ENFORCEMENT        ENFORCEMENT                                                                                                                        
+253        Disabled           Disabled          4          reserved:health                                                                         10.42.1.192   ready   
+320        Disabled           Disabled          8719       gen:io.cilium.k8s.named-ports=dns.UDP.53_dns-tcp.TCP.53_metrics.TCP.9153                10.42.1.57    ready   
+                                                           k8s:io.cilium.k8s.namespace.labels.kubernetes.io/metadata.name=kube-system                                    
+                                                           k8s:io.cilium.k8s.policy.cluster=default                                                                      
+                                                           k8s:io.cilium.k8s.policy.serviceaccount=coredns                                                               
+                                                           k8s:io.kubernetes.pod.namespace=kube-system                                                                   
+                                                           k8s:k8s-app=kube-dns                                                                                          
+444        Disabled           Disabled          2369       gen:io.cilium.k8s.named-ports=https.TCP.10250                                           10.42.1.111   ready   
+                                                           k8s:io.cilium.k8s.namespace.labels.kubernetes.io/metadata.name=kube-system                                    
+                                                           k8s:io.cilium.k8s.policy.cluster=default                                                                      
+                                                           k8s:io.cilium.k8s.policy.serviceaccount=metrics-server                                                        
+                                                           k8s:io.kubernetes.pod.namespace=kube-system                                                                   
+                                                           k8s:k8s-app=metrics-server                                                                                    
+1005       Enabled            Disabled          24694      k8s:app=srv                                                                             10.42.1.228   ready   
+                                                           k8s:io.cilium.k8s.namespace.labels.kubernetes.io/metadata.name=bench                                          
+                                                           k8s:io.cilium.k8s.policy.cluster=default                                                                      
+                                                           k8s:io.cilium.k8s.policy.serviceaccount=default                                                               
+                                                           k8s:io.kubernetes.pod.namespace=bench                                                                         
+2155       Disabled           Disabled          24154      k8s:app=local-path-provisioner                                                          10.42.1.171   ready   
+                                                           k8s:io.cilium.k8s.namespace.labels.kubernetes.io/metadata.name=kube-system                                    
+                                                           k8s:io.cilium.k8s.policy.cluster=default                                                                      
+                                                           k8s:io.cilium.k8s.policy.serviceaccount=local-path-provisioner-service-account                                
+                                                           k8s:io.kubernetes.pod.namespace=kube-system                                                                   
+3820       Disabled           Disabled          1          k8s:node.kubernetes.io/instance-type=k3s                                                              ready   
+                                                           reserved:host                                                                                                 

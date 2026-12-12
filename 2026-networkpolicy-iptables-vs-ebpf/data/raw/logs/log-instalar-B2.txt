@@ -1,0 +1,25 @@
+ 02:08:41 up 0 min,  1 user,  load average: 0.28, 0.08, 0.02
+lo eth0 
+0
+ 02:08:42 up 0 min,  1 user,  load average: 0.28, 0.08, 0.02
+lo eth0 
+0
+NAME         	CHART VERSION	APP VERSION	DESCRIPTION                                       
+cilium/cilium	1.20.5       	1.20.5     	eBPF-based Networking, Security, and Observability
+NAME           	CHART VERSION	APP VERSION	DESCRIPTION            
+cilium/tetragon	1.8.0        	1.8.0      	Helm chart for Tetragon
+chart cilium versao 1.20.5
+NAME                                      READY   STATUS              RESTARTS   AGE   IP             NODE          NOMINATED NODE   READINESS GATES
+cilium-envoy-mhfzw                        0/1     ContainerCreating   0          2s    192.0.2.11   ebpf-lab-cp   <none>           <none>
+cilium-envoy-vk628                        0/1     Pending             0          2s    <none>         ebpf-lab-w1   <none>           <none>
+cilium-fb72w                              0/1     Init:0/6            0          2s    192.0.2.12   ebpf-lab-w1   <none>           <none>
+cilium-ncklz                              0/1     Init:0/6            0          2s    192.0.2.11   ebpf-lab-cp   <none>           <none>
+cilium-operator-bd6bc555c-sjxx4           0/1     ContainerCreating   0          2s    192.0.2.11   ebpf-lab-cp   <none>           <none>
+coredns-6d668d687-6wjqd                   0/1     Pending             0          20s   <none>         <none>        <none>           <none>
+local-path-provisioner-869c44bfbd-hdlxq   0/1     Pending             0          20s   <none>         <none>        <none>           <none>
+metrics-server-7bfffcd44-bcnxk            0/1     Pending             0          20s   <none>         <none>        <none>           <none>
+NAME          STATUS   ROLES                  AGE   VERSION        INTERNAL-IP    EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION      CONTAINER-RUNTIME
+ebpf-lab-cp   Ready    control-plane,master   77s   v1.33.6+k3s1   192.0.2.11   <none>        Ubuntu 24.04.5 LTS   6.8.0-151-generic   containerd://2.1.5-k3s1.33
+ebpf-lab-w1   Ready    <none>                 60s   v1.33.6+k3s1   192.0.2.12   <none>        Ubuntu 24.04.5 LTS   6.8.0-151-generic   containerd://2.1.5-k3s1.33
+carga-ok
+200

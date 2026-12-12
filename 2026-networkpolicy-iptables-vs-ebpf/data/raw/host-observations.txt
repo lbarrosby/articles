@@ -1,0 +1,17 @@
+Host observations made by hand during the December 2026 campaign (all times UTC).
+These are not machine-collected series; they document what was seen on the hypervisor with ps/top when
+contention was detected. Other tenants' virtual machines are identified only by letter.
+
+2026-12-12 02:14:43  VM X (14 vCPUs, other tenant) process start time, read later from `ps -o lstart`.
+2026-12-12 02:17     first contended run of session B2 (steal 17.0 / 15.3 % on control-plane / worker).
+2026-12-12 03:07     `top` (3 s sample): VM X ~1059 % CPU, VM Y ~556 %, VM Z ~443 %; host load1 34.6.
+2026-12-12 03:32     host load1 44.2.
+2026-12-12 ~03:40    owner asked the operator of VM X to pause its load; VM X at ~20 % CPU when sampled at 04:24.
+2026-12-12 03:50:41  calm criterion met (load1 and load5 < 21 in three consecutive one-minute readings); session B3 installed and started.
+2026-12-12 04:12     host load rises again (load1 33 to 37); first contended run of B3 is np100 lat 1 (04:16).
+2026-12-12 04:24     `top` (5 s sample): VM Y ~1055 % CPU, VM Z ~669 %; host CPU 44.5 % user, 46.3 % system, 9.1 % idle;
+                     swap 14062 of 16384 MiB used. VM Y and VM Z are production services of the host owner and were not touched.
+2026-12-12 04:30     scheduled backup job of large VMs (vzdump) starts; on previous days it ran 04:30 to ~04:45.
+2026-12-12 05:30     scheduled daily backup job (vzdump) of most VMs starts; on previous days it ran 05:30 to ~06:15.
+                     The two test VMs were removed from this job by the owner before it ran.
+Exact vzdump windows of 2026-12-12 are in backup-windows.txt (from `pvesh get /nodes/<node>/tasks --typefilter vzdump`).

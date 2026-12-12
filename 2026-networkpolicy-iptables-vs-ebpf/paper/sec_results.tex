@@ -1,0 +1,177 @@
+\section{Results}
+\label{sec:results}
+
+Table~\ref{tab:sessinfo} summarizes all sessions. Across all \R{meta.nruns} Fortio runs, Fortio issued \R{meta.total_requests} requests, of which \R{meta.total_errors} returned a status other than 200, and all \R{meta.nprops} propagation measurements reached their target state. Of the \R{meta.dec_runs} runs of the December campaign, \R{meta.dec_contended} are contended under the rule of Section~\ref{sec:setup}, all of them in sessions \R{meta.disturbed}. The clean sessions are \R{meta.primaryA} for configuration \cfgA{} and \R{meta.primaryB} for configuration \cfgB. Unless stated otherwise, ``\cfgA'' and ``\cfgB'' below denote these pooled clean sessions ($n=\R{meta.nA}$ and $n=\R{meta.nB}$ runs per workload and level), values are means with the standard deviation in parentheses, $\Delta$ is the relative difference of the mean of \cfgB{} with respect to \cfgA, and intervals in brackets are 95\% bootstrap confidence intervals.
+
+\begin{table}[t]
+\caption{Sessions in chronological order. ``Load'': mean one-minute load average of the host at the end of each run (32 hardware threads). ``Steal'': mean steal time during runs on the control-plane / worker node. ``Cont.'': number of contended runs (steal $\ge\R{meta.steal_limit}$\%) out of the session's runs. n/r: not recorded}
+\label{tab:sessinfo}
+\centering
+\footnotesize
+\input{gen/tab_sessinfo.tex}
+\end{table}
+
+\subsection{RQ1: data path baseline without policies}
+
+Table~\ref{tab:perf} and Figs.~\ref{fig:lat} and~\ref{fig:tput} show latency and throughput. With no policy installed, the two configurations are close. At 500 requests/s the median latency is \R{lat_p50.poolA.np0.mean}\,ms in \cfgA{} and \R{lat_p50.poolB.np0.mean}\,ms in \cfgB{} ($\Delta=\R{cmp.lat_p50.np0.relmean}\%$ [\R{cmp.lat_p50.np0.cilo}, \R{cmp.lat_p50.np0.cihi}], $p_\mathrm{Holm}\R{cmp.lat_p50.np0.pholmeq}$). The tail differs more, but it is also noisier: p99 is \R{lat_p99.poolA.np0.mean}\,ms (\R{lat_p99.poolA.np0.sd}) against \R{lat_p99.poolB.np0.mean}\,ms (\R{lat_p99.poolB.np0.sd}), $\Delta=\R{cmp.lat_p99.np0.relmean}\%$ [\R{cmp.lat_p99.np0.cilo}, \R{cmp.lat_p99.np0.cihi}], $p_\mathrm{Holm}\R{cmp.lat_p99.np0.pholmeq}$. Maximum throughput is \R{tput_qps.poolA.np0.mean} requests/s in \cfgA{} and \R{tput_qps.poolB.np0.mean} in \cfgB{} ($\Delta=\R{cmp.tput_qps.np0.relmean}\%$ [\R{cmp.tput_qps.np0.cilo}, \R{cmp.tput_qps.np0.cihi}], $p_\mathrm{Holm}\R{cmp.tput_qps.np0.pholmeq}$, $\hat{A}_{12}=\R{cmp.tput_qps.np0.a12}$).
+
+\emph{Answer to RQ1.} On this test bed the eBPF data path is not faster than the \texttt{iptables} path. Configuration \cfgB{} has a slightly higher median latency (between \R{cmp.lat_p50.np1000.relmean}\% and \R{cmp.lat_p50.np0.relmean}\% across the four levels) and a lower maximum throughput (between \R{cmp.tput_qps.np1000.relmean}\% and \R{cmp.tput_qps.np0.relmean}\%). At $N=0$ every run of \cfgB{} had lower throughput than every run of \cfgA{} ($\hat{A}_{12}=\R{cmp.tput_qps.np0.a12}$). The difference is nevertheless of the same order as the difference between the two clean \cfgB{} sessions and far smaller than the differences between days (Section~\ref{sec:session}), and after Holm adjustment only part of the per-level contrasts in Table~\ref{tab:perf} remain significant.
+
+\begin{table}[t]
+\caption{Latency at 500 requests/s and maximum throughput: mean (standard deviation) over 10 runs per cell; $\Delta$: relative difference of means, \cfgB{} versus \cfgA; $p_\mathrm{Holm}$: Holm-adjusted Mann--Whitney $p$}
+\label{tab:perf}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\input{gen/tab_perf.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[npaxis, height=5.6cm, ylabel={Latency at 500 req/s (ms)}, ymin=0, legend columns=3,
+  legend style={at={(0.5,1.03)}, anchor=south, font=\scriptsize, draw=none, /tikz/every even column/.append style={column sep=4pt}}]
+\addplot[serA, mark=square*] table[x expr=\thisrow{x}-0.07, y=lat_p50_poolA_mean, y error=lat_p50_poolA_sd]{gen/fig_lat.dat}; \addlegendentry{\cfgA{} p50}
+\addplot[serA, mark=triangle*] table[x expr=\thisrow{x}-0.07, y=lat_p95_poolA_mean, y error=lat_p95_poolA_sd]{gen/fig_lat.dat}; \addlegendentry{\cfgA{} p95}
+\addplot[serA, mark=diamond*] table[x expr=\thisrow{x}-0.07, y=lat_p99_poolA_mean, y error=lat_p99_poolA_sd]{gen/fig_lat.dat}; \addlegendentry{\cfgA{} p99}
+\addplot[serB, mark=*] table[x expr=\thisrow{x}+0.07, y=lat_p50_poolB_mean, y error=lat_p50_poolB_sd]{gen/fig_lat.dat}; \addlegendentry{\cfgB{} p50}
+\addplot[serB, mark=triangle] table[x expr=\thisrow{x}+0.07, y=lat_p95_poolB_mean, y error=lat_p95_poolB_sd]{gen/fig_lat.dat}; \addlegendentry{\cfgB{} p95}
+\addplot[serB, mark=diamond] table[x expr=\thisrow{x}+0.07, y=lat_p99_poolB_mean, y error=lat_p99_poolB_sd]{gen/fig_lat.dat}; \addlegendentry{\cfgB{} p99}
+\end{axis}
+\end{tikzpicture}
+\caption{Request latency percentiles at a fixed rate of 500 requests/s versus the number of policies. Points are means of 10 runs (two sessions); bars are $\pm$ one standard deviation. Series are offset horizontally for legibility.}
+\label{fig:lat}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[npaxis, ylabel={Max. throughput (req/s)}, ymin=0, scaled y ticks=false, yticklabel style={/pgf/number format/fixed, /pgf/number format/1000 sep={\,}},
+  legend pos=south west]
+\addplot[serA] table[x expr=\thisrow{x}-0.05, y=tput_qps_poolA_mean, y error=tput_qps_poolA_sd]{gen/fig_tput.dat}; \addlegendentry{\cfgA{} (iptables path)}
+\addplot[serB] table[x expr=\thisrow{x}+0.05, y=tput_qps_poolB_mean, y error=tput_qps_poolB_sd]{gen/fig_tput.dat}; \addlegendentry{\cfgB{} (Cilium eBPF)}
+\end{axis}
+\end{tikzpicture}
+\caption{Maximum closed-loop throughput with 16 connections versus the number of policies (mean of 10 runs, $\pm$ one standard deviation).}
+\label{fig:tput}
+\end{figure}
+
+\subsection{RQ2: cost of policies on the data path}
+
+Inside each configuration, adding policies changes little. Going from $N=0$ to $N=1000$, median latency changes by \R{scale.lat_p50.A.np1000.relmean}\% [\R{scale.lat_p50.A.np1000.cilo}, \R{scale.lat_p50.A.np1000.cihi}] in \cfgA{} and by \R{scale.lat_p50.B.np1000.relmean}\% [\R{scale.lat_p50.B.np1000.cilo}, \R{scale.lat_p50.B.np1000.cihi}] in \cfgB; p99 changes by \R{scale.lat_p99.A.np1000.relmean}\% [\R{scale.lat_p99.A.np1000.cilo}, \R{scale.lat_p99.A.np1000.cihi}] and \R{scale.lat_p99.B.np1000.relmean}\% [\R{scale.lat_p99.B.np1000.cilo}, \R{scale.lat_p99.B.np1000.cihi}]; and maximum throughput by \R{scale.tput_qps.A.np1000.relmean}\% [\R{scale.tput_qps.A.np1000.cilo}, \R{scale.tput_qps.A.np1000.cihi}] and \R{scale.tput_qps.B.np1000.relmean}\% [\R{scale.tput_qps.B.np1000.cilo}, \R{scale.tput_qps.B.np1000.cihi}]. None of the within-configuration latency and throughput contrasts against $N=0$ is significant after Holm adjustment; the smallest unadjusted $p$ among them is \R{scale.minp_datapath_raw}.
+
+\emph{Answer to RQ2.} For a workload of persistent connections, up to 1000 policy objects selecting the server pod have no detectable data path cost in either configuration.
+
+The rule dumps explain why. In \cfgA, the \texttt{iptables-save} output grows with $N$ (worker node: \R{iptlines.A3.np10.w1} lines at $N=10$, \R{iptlines.A3.np100.w1} at $N=100$, \R{iptlines.A3.np1000.w1} at $N=1000$), and the firewall chain that kube-router creates for the server pod contains one jump per policy. That chain, however, begins with a jump to a common chain whose rules accept packets in connection-tracking state \texttt{RELATED,ESTABLISHED}. With persistent HTTP connections, only the first packet of each of the 8 or 16 connections reaches the per-policy rules. In \cfgB, the eBPF policy map of the server endpoint holds a single ingress entry for the client's identity on TCP port 8080 at every $N$; the filler policies select peers that do not exist and add no entries. The total size of the policy map dump on the worker is \R{bpfpol.B.np10.w1} lines at $N=10$ and \R{bpfpol.B.np1000.w1} at $N=1000$. In both configurations, then, the per-packet work on established connections does not depend on $N$ for this workload.
+
+\subsection{RQ3: policy propagation time}
+
+\begin{table}[t]
+\caption{Policy propagation time in ms: mean (standard deviation) over 10 measurements per cell; rows as in Table~\ref{tab:perf}}
+\label{tab:prop}
+\centering
+\footnotesize
+\input{gen/tab_prop.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[npaxis, xtick={0,1,2}, xticklabels={10,100,1000}, ylabel={Propagation time (ms)}, ymin=0,
+  legend pos=north west, legend columns=2]
+\addplot[serA, mark=square*] table[x expr=\thisrow{x}-0.06, y=prop_allow_poolA_mean, y error=prop_allow_poolA_sd]{gen/fig_prop.dat}; \addlegendentry{\cfgA{} allow}
+\addplot[serA, mark=triangle*, dotted] table[x expr=\thisrow{x}-0.02, y=prop_revoke_poolA_mean, y error=prop_revoke_poolA_sd]{gen/fig_prop.dat}; \addlegendentry{\cfgA{} revoke}
+\addplot[serB, mark=*] table[x expr=\thisrow{x}+0.02, y=prop_allow_poolB_mean, y error=prop_allow_poolB_sd]{gen/fig_prop.dat}; \addlegendentry{\cfgB{} allow}
+\addplot[serB, mark=triangle, dashdotted] table[x expr=\thisrow{x}+0.06, y=prop_revoke_poolB_mean, y error=prop_revoke_poolB_sd]{gen/fig_prop.dat}; \addlegendentry{\cfgB{} revoke}
+\end{axis}
+\end{tikzpicture}
+\caption{Time from issuing a policy change until the probe observes the new state, versus the number of existing policies (mean of 10 measurements, $\pm$ one standard deviation). The values include the \texttt{kubectl} round trip.}
+\label{fig:prop}
+\end{figure}
+
+Table~\ref{tab:prop} and Fig.~\ref{fig:prop} show the clearest difference of the study. With 10 or 100 existing policies, both configurations make a policy change effective in about one second, and the differences between them are not significant ($p_\mathrm{Holm}\R{cmp.prop_allow.np10.pholmeq}$ and $\R{cmp.prop_allow.np100.pholm}$ for allow, $\R{cmp.prop_revoke.np10.pholm}$ and $\R{cmp.prop_revoke.np100.pholm}$ for revoke). With 1000 existing policies, \cfgA{} needs \R{prop_allow.poolA.np1000.mean}\,ms (\R{prop_allow.poolA.np1000.sd}) for an allow and \R{prop_revoke.poolA.np1000.mean}\,ms (\R{prop_revoke.poolA.np1000.sd}) for a revoke, whereas \cfgB{} needs \R{prop_allow.poolB.np1000.mean}\,ms (\R{prop_allow.poolB.np1000.sd}) and \R{prop_revoke.poolB.np1000.mean}\,ms (\R{prop_revoke.poolB.np1000.sd}): $\Delta=\R{cmp.prop_allow.np1000.relmean}\%$ [\R{cmp.prop_allow.np1000.cilo}, \R{cmp.prop_allow.np1000.cihi}] and \R{cmp.prop_revoke.np1000.relmean}\% [\R{cmp.prop_revoke.np1000.cilo}, \R{cmp.prop_revoke.np1000.cihi}], both with $p_\mathrm{Holm}\R{cmp.prop_allow.np1000.pholmeq}$ and $\hat{A}_{12}=\R{cmp.prop_allow.np1000.a12}$: every measurement in \cfgB{} was faster than every measurement in \cfgA. Inside \cfgA, propagation time at $N=1000$ is \R{scale.prop_allow.A.np1000.relmean}\% (allow) and \R{scale.prop_revoke.A.np1000.relmean}\% (revoke) above its value at $N=10$ (both $p_\mathrm{Holm}\R{scale.prop_allow.A.np1000.pholmeq}$); inside \cfgB{} the corresponding changes are \R{scale.prop_allow.B.np1000.relmean}\% and \R{scale.prop_revoke.B.np1000.relmean}\%, neither significant ($p_\mathrm{Holm}\R{scale.prop_allow.B.np1000.pholmeq}$ and $\R{scale.prop_revoke.B.np1000.pholm}$).
+
+\textbf{How much of the one second is the harness.} The propagation metric starts at a clock reading taken over SSH and includes a second SSH session that runs \texttt{kubectl}. Right after session \texttt{B4} we calibrated this path on the Cilium installation with a policy that selects no pod, ten times. From the clock reading to the return of \texttt{kubectl apply} a median of \R{calib.B.apply.median}\,ms elapsed (range \R{calib.B.apply.min} to \R{calib.B.apply.max}\,ms), and \R{calib.B.delete.median}\,ms for \texttt{kubectl delete}; two consecutive clock readings were a median of \R{calib.B.ssh.median}\,ms apart, which estimates the one SSH round trip contained in those figures. The same calibration on configuration \cfgA{} was taken during heavy contention (median \R{calib.A.apply.median}\,ms for apply) and is not comparable. The propagation times of about one second at $N \le 100$ are thus of the same size as the time the harness needs to submit the change and return: at these levels enforcement follows the API call within a time that this method cannot resolve, in both configurations. The absolute values in Table~\ref{tab:prop} should be read as upper bounds, and the informative quantity is the increase at $N=1000$ in configuration \cfgA.
+
+\emph{Answer to RQ3.} Up to 100 policies the two configurations propagate a change equally fast, at about one second end to end. At 1000 policies the \texttt{iptables}-based controller takes roughly \R{derived.prop_extra_ms}\,ms longer than at 10 policies, while Cilium shows no measurable dependence on $N$. This is the one result of the study in which the eBPF configuration is clearly better, and it concerns the control plane, not the data path.
+
+\subsection{RQ4: CPU, memory and policy creation time}
+
+\begin{table}[t]
+\caption{Node resources on the client (cli.) and server (srv.) nodes: CPU use during the fixed-rate runs, CPU cost per request at maximum throughput (busy vCPU-milliseconds on both nodes per request) and used memory; layout as in Table~\ref{tab:perf}}
+\label{tab:res}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\input{gen/tab_res.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[npaxis, height=4.2cm, xlabel={}, xticklabels={}, ylabel={CPU at 500 req/s (\%)}, ymin=0,
+  legend columns=2, legend style={at={(0.5,1.03)}, anchor=south, font=\scriptsize, draw=none}]
+\addplot[serA, mark=square*] table[x expr=\thisrow{x}-0.06, y=lat_cpu_cp_poolA_mean, y error=lat_cpu_cp_poolA_sd]{gen/fig_cpu.dat}; \addlegendentry{\cfgA{} client node}
+\addplot[serA, mark=triangle*, dotted] table[x expr=\thisrow{x}-0.02, y=lat_cpu_w1_poolA_mean, y error=lat_cpu_w1_poolA_sd]{gen/fig_cpu.dat}; \addlegendentry{\cfgA{} server node}
+\addplot[serB, mark=*] table[x expr=\thisrow{x}+0.02, y=lat_cpu_cp_poolB_mean, y error=lat_cpu_cp_poolB_sd]{gen/fig_cpu.dat}; \addlegendentry{\cfgB{} client node}
+\addplot[serB, mark=triangle, dashdotted] table[x expr=\thisrow{x}+0.06, y=lat_cpu_w1_poolB_mean, y error=lat_cpu_w1_poolB_sd]{gen/fig_cpu.dat}; \addlegendentry{\cfgB{} server node}
+\end{axis}
+\end{tikzpicture}\\[2pt]
+\begin{tikzpicture}
+\begin{axis}[npaxis, height=4.2cm, ylabel={Used memory (MiB)}, ymin=0, scaled y ticks=false, yticklabel style={/pgf/number format/fixed, /pgf/number format/1000 sep={\,}}]
+\addplot[serA, mark=square*] table[x expr=\thisrow{x}-0.06, y=lat_mem_cp_poolA_mean, y error=lat_mem_cp_poolA_sd]{gen/fig_cpu.dat};
+\addplot[serA, mark=triangle*, dotted] table[x expr=\thisrow{x}-0.02, y=lat_mem_w1_poolA_mean, y error=lat_mem_w1_poolA_sd]{gen/fig_cpu.dat};
+\addplot[serB, mark=*] table[x expr=\thisrow{x}+0.02, y=lat_mem_cp_poolB_mean, y error=lat_mem_cp_poolB_sd]{gen/fig_cpu.dat};
+\addplot[serB, mark=triangle, dashdotted] table[x expr=\thisrow{x}+0.06, y=lat_mem_w1_poolB_mean, y error=lat_mem_w1_poolB_sd]{gen/fig_cpu.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Node CPU use (non-idle share of the node's two vCPUs) during the fixed-rate runs (top) and used memory after each run (bottom), per node (mean of 10 runs, $\pm$ one standard deviation). The client node also hosts the Kubernetes control plane.}
+\label{fig:res}
+\end{figure}
+
+Table~\ref{tab:res} and Fig.~\ref{fig:res} show node resources. Serving the same 500 requests/s costs more CPU in \cfgB{} on both nodes at every level. At $N=0$ the server node is \R{lat_cpu_w1.poolA.np0.mean}\% busy in \cfgA{} and \R{lat_cpu_w1.poolB.np0.mean}\% in \cfgB{} ($\Delta=\R{cmp.lat_cpu_w1.np0.relmean}\%$ [\R{cmp.lat_cpu_w1.np0.cilo}, \R{cmp.lat_cpu_w1.np0.cihi}]), and the client node \R{lat_cpu_cp.poolA.np0.mean}\% against \R{lat_cpu_cp.poolB.np0.mean}\% ($\Delta=\R{cmp.lat_cpu_cp.np0.relmean}\%$ [\R{cmp.lat_cpu_cp.np0.cilo}, \R{cmp.lat_cpu_cp.np0.cihi}]). In absolute terms these are about \R{derived.cpu_w1_pp} and \R{derived.cpu_cp_pp} percentage points of a 2-vCPU node. At maximum throughput, where both nodes are nearly saturated, the CPU cost per request differs less: \R{tput_cpu_req.poolA.np0.mean} against \R{tput_cpu_req.poolB.np0.mean} busy vCPU-milliseconds per request ($\Delta=\R{cmp.tput_cpu_req.np0.relmean}\%$).
+
+Used memory is higher in \cfgB{} by about \R{derived.mem_cp_mib}\,MiB on the control-plane node and \R{derived.mem_w1_mib}\,MiB on the worker at $N=0$ ($\Delta=\R{cmp.lat_mem_cp.np0.relmean}\%$ and \R{cmp.lat_mem_w1.np0.relmean}\%). Part of the worker difference is not due to Cilium itself: in the \cfgB{} installations the scheduler placed CoreDNS, the metrics server and the local-path provisioner on the worker, while in \cfgA{} they ran on the control-plane node. We did not control pod placement of system components. In both configurations memory grows only slightly with $N$.
+
+Creating the policy sets with \texttt{kubectl apply} took similar time in the clean December sessions: for 1000 policies, \R{apply.A2.np1000}\,s and \R{apply.A3.np1000}\,s in \cfgA{} and \R{apply.B.np1000}\,s and \R{apply.B4.np1000}\,s in \cfgB{} (one observation per session). This step is dominated by the client and the API server, not by the policy engine.
+
+\emph{Answer to RQ4.} At equal work, configuration \cfgB{} uses more CPU on both nodes and about \R{derived.mem_cp_mib}\,MiB more memory on the control-plane node, a fixed cost that matters on 2-vCPU, 3-GB nodes and that does not grow with $N$. Policy creation time does not distinguish the configurations.
+
+\subsection{RQ5: between-session variability}
+\label{sec:session}
+
+\begin{table}[t]
+\caption{Per-session means (5 runs per cell). Session \texttt{A} was measured twelve days before the others, with guest kernel \verGuestKernelOld}
+\label{tab:sessions-med}
+\centering
+\footnotesize
+\input{gen/tab_sessions.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[npaxis, height=5.2cm, ylabel={Max. throughput (req/s)}, ymin=0, scaled y ticks=false, yticklabel style={/pgf/number format/fixed, /pgf/number format/1000 sep={\,}},
+  legend columns=7, legend style={at={(0.5,1.03)}, anchor=south, font=\scriptsize, draw=none}, only marks, mark size=1.3pt]
+\addplot[gray, mark=x, mark size=2pt] table[x=x, y=qps, restrict expr to domain={\thisrow{sidx}}{0:0}]{gen/fig_runs_tput.dat}; \addlegendentry{\texttt{A}}
+\addplot[black, mark=square*] table[x=x, y=qps, restrict expr to domain={\thisrow{sidx}}{1:1}]{gen/fig_runs_tput.dat}; \addlegendentry{\texttt{A2}}
+\addplot[blue!70!black, mark=*] table[x=x, y=qps, restrict expr to domain={\thisrow{sidx}}{2:2}]{gen/fig_runs_tput.dat}; \addlegendentry{\texttt{B}}
+\addplot[black, mark=square] table[x=x, y=qps, restrict expr to domain={\thisrow{sidx}}{3:3}]{gen/fig_runs_tput.dat}; \addlegendentry{\texttt{A3}}
+\addplot[blue!70!black, mark=o] table[x=x, y=qps, restrict expr to domain={\thisrow{sidx}}{4:4}]{gen/fig_runs_tput.dat}; \addlegendentry{\texttt{B2}}
+\addplot[blue!70!black, mark=triangle] table[x=x, y=qps, restrict expr to domain={\thisrow{sidx}}{5:5}]{gen/fig_runs_tput.dat}; \addlegendentry{\texttt{B3}}
+\addplot[blue!70!black, mark=diamond] table[x=x, y=qps, restrict expr to domain={\thisrow{sidx}}{6:6}]{gen/fig_runs_tput.dat}; \addlegendentry{\texttt{B4}}
+\end{axis}
+\end{tikzpicture}
+\caption{Maximum throughput of every individual run, by session. Session \texttt{A} (November 29) is far below the clean December sessions of the same configuration; the low points of \texttt{B2} and \texttt{B3} are contended runs.}
+\label{fig:runs}
+\end{figure}
+
+Table~\ref{tab:sessions-med} and Fig.~\ref{fig:runs} put the comparison into perspective. Session \texttt{A}, taken on November 29, measured a maximum throughput of \R{tput_qps.A.np0.mean} requests/s at $N=0$; session \texttt{A2}, the same installation booted again twelve days later, measured \R{tput_qps.A2.np0.mean} ($\R{sess.tput_qps.AvsA2.np0.relmedian}\%$ on medians, $p\R{sess.tput_qps.AvsA2.np0.peq}$). Session \texttt{A} also showed median latency rising from \R{lat_p50.A.np0.mean}\,ms at $N=0$ to \R{lat_p50.A.np1000.mean}\,ms at $N=1000$ and client-node CPU rising from \R{lat_cpu_cp.A.np0.mean}\% to \R{lat_cpu_cp.A.np1000.mean}\%, a pattern that would suggest a strong data path cost of policies in \cfgA. Neither December session of \cfgA{} reproduces it (Table~\ref{tab:sessions-med}). Two things differ between session \texttt{A} and the December sessions besides the date: the guest kernel (\verGuestKernelOld{} in November, \verGuestKernel{} in December, after an automatic package update took effect on reboot) and the fact that host load and steal time were not recorded in November. We cannot separate these causes. What the data do show is that a single-session comparison on this host could have reported a twofold difference, or a spurious scaling trend, that has nothing to do with the configurations under test.
+
+Within the December campaign, the two clean sessions of \cfgA{} agree well: at $N=0$ they differ by \R{sess.tput_qps.A2vsA3.np0.relmedian}\% in median throughput ($p\R{sess.tput_qps.A2vsA3.np0.peq}$), at $N=1000$ by \R{sess.tput_qps.A2vsA3.np1000.relmedian}\% ($p\R{sess.tput_qps.A2vsA3.np1000.peq}$), and in propagation time at $N=1000$ by \R{sess.prop_allow.A2vsA3.np1000.relmedian}\% (allow). The two clean sessions of \cfgB{} agree less well on throughput: \texttt{B4} is \R{sess.tput_qps.BvsB4.np0.relmedian}\% relative to \texttt{B} at $N=0$ ($p\R{sess.tput_qps.BvsB4.np0.peq}$), \R{sess.tput_qps.BvsB4.np10.relmedian}\% at $N=10$ and \R{sess.tput_qps.BvsB4.np1000.relmedian}\% at $N=1000$ ($p\R{sess.tput_qps.BvsB4.np1000.peq}$), while their median latencies differ by at most \R{derived.BvsB4_p50_maxabs}\% and their propagation times at $N=1000$ by \R{sess.prop_allow.BvsB4.np1000.relmedian}\% (allow). \texttt{B4} ran on an installation that had already served session \texttt{B3}, which may or may not explain the difference.
+
+The disturbed sessions show what contention does to the same configuration. In session \texttt{B2}, \R{sessinfo.B2.contended} of 40 runs are contended, with steal time up to \R{sessinfo.B2.stealmaxrun}\%; in session \texttt{B3}, the first two levels are clean and \R{sessinfo.B3.contended} of the 20 runs at $N=100$ and $N=1000$ are contended, with steal time up to \R{sessinfo.B3.stealmaxrun}\%. The onset in \texttt{B2} coincides with the start of a 14-vCPU virtual machine of another tenant; during \texttt{B3} two other virtual machines of the host were using about 17 hardware threads between them, and the host's scheduled backup of large virtual machines started at 04:30 UTC. In contended runs maximum throughput drops to as little as \R{derived.contended_min_qps} requests/s and median latency at 500 requests/s rises to as much as \R{derived.contended_max_p50}\,ms (Table~\ref{tab:sessions-med}, Fig.~\ref{fig:runs}).
+
+Two sensitivity analyses show how much the treatment of these sessions matters. If all runs of all \cfgB{} sessions are pooled, contended or not, the throughput deficit of \cfgB{} at $N=0$ grows from \R{cmp.tput_qps.np0.relmean}\% to \R{sens.all.tput_qps.np0.relmean}\% [\R{sens.all.tput_qps.np0.cilo}, \R{sens.all.tput_qps.np0.cihi}], and at $N=1000$ the median latency of \cfgB{} appears \R{sens.all.lat_p50.np1000.relmean}\% higher [\R{sens.all.lat_p50.np1000.cilo}, \R{sens.all.lat_p50.np1000.cihi}] instead of \R{cmp.lat_p50.np1000.relmean}\%: contention that happened to fall on one configuration would have been read as a property of that configuration. If instead only the contended runs are dropped and every uncontended run of every \cfgB{} session is kept (\R{sens.clean.tput_qps.np0.nb} runs at $N=0$, \R{sens.clean.tput_qps.np1000.nb} at $N=1000$), the results agree with the primary comparison: throughput $\R{sens.clean.tput_qps.np0.relmean}\%$ [\R{sens.clean.tput_qps.np0.cilo}, \R{sens.clean.tput_qps.np0.cihi}] at $N=0$ and $\R{sens.clean.tput_qps.np1000.relmean}\%$ [\R{sens.clean.tput_qps.np1000.cilo}, \R{sens.clean.tput_qps.np1000.cihi}] at $N=1000$, median latency $\R{sens.clean.lat_p50.np0.relmean}\%$ and $\R{sens.clean.lat_p50.np1000.relmean}\%$. The propagation result is robust to the choice: even with the disturbed sessions pooled in, propagation at $N=1000$ is $\R{sens.all.prop_allow.np1000.relmean}\%$ [\R{sens.all.prop_allow.np1000.cilo}, \R{sens.all.prop_allow.np1000.cihi}] (allow) and $\R{sens.all.prop_revoke.np1000.relmean}\%$ [\R{sens.all.prop_revoke.np1000.cilo}, \R{sens.all.prop_revoke.np1000.cihi}] (revoke) in \cfgB{} relative to \cfgA.
+
+\emph{Answer to RQ5.} Between-session variability on this host is larger than every data path difference between the configurations. The same configuration differed by a factor of about two between November and December, and by tens of percent between a clean and a contended hour of the same night. Only differences that survive interleaving, replication and an explicit contention rule, such as the propagation time at $N=1000$ and the fixed CPU and memory cost of \cfgB, should be attributed to the configurations.

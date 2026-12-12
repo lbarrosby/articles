@@ -1,0 +1,22 @@
+[4]   1 socket used, resolved to 10.43.252.147:8080, connection timing : count 1 avg 0.000700975 +/- 0 min 0.000700975 max 0.000700975 sum 0.000700975
+[5]   1 socket used, resolved to 10.43.252.147:8080, connection timing : count 1 avg 0.002128046 +/- 0 min 0.002128046 max 0.002128046 sum 0.002128046
+[6]   1 socket used, resolved to 10.43.252.147:8080, connection timing : count 1 avg 0.001495738 +/- 0 min 0.001495738 max 0.001495738 sum 0.001495738
+[7]   1 socket used, resolved to 10.43.252.147:8080, connection timing : count 1 avg 0.001740119 +/- 0 min 0.001740119 max 0.001740119 sum 0.001740119
+Connection time histogram (s) : count 8 avg 0.0014791706 +/- 0.0003884 min 0.000700975 max 0.002128046 sum 0.011833365
+# range, mid point, percentile, count
+>= 0.000700975 <= 0.001 , 0.000850487 , 12.50, 1
+> 0.001 <= 0.002 , 0.0015 , 87.50, 6
+> 0.002 <= 0.00212805 , 0.00206402 , 100.00, 1
+# target 50% 0.0015
+# target 75% 0.00183333
+# target 90% 0.00202561
+# target 99% 0.0021178
+# target 99.9% 0.00212702
+Sockets used: 8 (for perfect keepalive, would be 8)
+Uniform: false, Jitter: false, Catchup allowed: true
+IP addresses distribution:
+10.43.252.147:8080: 8
+Code 200 : 7496 (100.0 %)
+Response Header Sizes : count 7496 avg 124.00547 +/- 0.07375 min 124 max 125 sum 929545
+Response Body/Total Sizes : count 7496 avg 124.00547 +/- 0.07375 min 124 max 125 sum 929545
+All done 7496 calls (plus 8 warmup) 6.263 ms avg, 499.8 qps

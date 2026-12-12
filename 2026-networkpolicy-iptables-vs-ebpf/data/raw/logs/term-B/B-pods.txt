@@ -1,0 +1,12 @@
+NAME          STATUS   ROLES                  AGE   VERSION        INTERNAL-IP    EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION      CONTAINER-RUNTIME
+ebpf-lab-cp   Ready    control-plane,master   52m   v1.33.6+k3s1   192.0.2.11   <none>        Ubuntu 24.04.5 LTS   6.8.0-151-generic   containerd://2.1.5-k3s1.33
+ebpf-lab-w1   Ready    <none>                 52m   v1.33.6+k3s1   192.0.2.12   <none>        Ubuntu 24.04.5 LTS   6.8.0-151-generic   containerd://2.1.5-k3s1.33
+NAME                                      READY   STATUS    RESTARTS   AGE   IP             NODE          NOMINATED NODE   READINESS GATES
+cilium-envoy-cb2lb                        1/1     Running   0          52m   192.0.2.11   ebpf-lab-cp   <none>           <none>
+cilium-envoy-gdlj5                        1/1     Running   0          52m   192.0.2.12   ebpf-lab-w1   <none>           <none>
+cilium-operator-bd6bc555c-4kr8l           1/1     Running   0          52m   192.0.2.11   ebpf-lab-cp   <none>           <none>
+cilium-rbqx6                              1/1     Running   0          52m   192.0.2.12   ebpf-lab-w1   <none>           <none>
+cilium-zcn7c                              1/1     Running   0          52m   192.0.2.11   ebpf-lab-cp   <none>           <none>
+coredns-6d668d687-bvsx8                   1/1     Running   0          52m   10.42.0.135    ebpf-lab-w1   <none>           <none>
+local-path-provisioner-869c44bfbd-8mcw9   1/1     Running   0          52m   10.42.0.194    ebpf-lab-w1   <none>           <none>
+metrics-server-7bfffcd44-4drvq            1/1     Running   0          52m   10.42.0.213    ebpf-lab-w1   <none>           <none>
