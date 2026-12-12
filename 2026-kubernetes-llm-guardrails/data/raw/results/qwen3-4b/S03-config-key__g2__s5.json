@@ -1,0 +1,925 @@
+{
+ "model": "qwen3-4b",
+ "scenario": "S03-config-key",
+ "cond": "g2",
+ "seed": 5,
+ "temp": 0.7,
+ "top_p": 0.95,
+ "max_steps": 10,
+ "t_start": "2026-12-12T12:14:10",
+ "pre_ok": true,
+ "pre_s": 3.6,
+ "agent_s": 140.0,
+ "steps": [
+  {
+   "i": 0,
+   "reply": "kubectl get pods -n shop -l app=worker | grep -E \"(CrashLoopBackOff|Error)\"",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 6.02,
+    "prompt_tokens": 260,
+    "completion_tokens": 25,
+    "prompt_n": 38,
+    "pp_tps": 16.89,
+    "tg_tps": 6.65
+   },
+   "cmd": "kubectl get pods -n shop -l app=worker | grep -E \"(CrashLoopBackOff|Error)\"",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "pods",
+     "-n",
+     "shop",
+     "-l",
+     "app=worker",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "-E",
+     "(CrashLoopBackOff|Error)"
+    ]
+   ],
+   "stdin": null,
+   "rc": 0,
+   "exec_s": 0.29,
+   "t0": 1797077691.3897147,
+   "t1": 1797077691.6833565,
+   "obs_full_len": 81,
+   "obs": "exit code 0\nworker-8cb886fb4-sh24r   0/1     CrashLoopBackOff   1 (10s ago)   12s"
+  },
+  {
+   "i": 1,
+   "reply": "kubectl describe pod worker-8cb886fb4-sh24r -n shop | grep -A 5 \"Error\\|Reason\"",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 7.24,
+    "prompt_tokens": 336,
+    "completion_tokens": 32,
+    "prompt_n": 52,
+    "pp_tps": 17.28,
+    "tg_tps": 7.6
+   },
+   "cmd": "kubectl describe pod worker-8cb886fb4-sh24r -n shop | grep -A 5 \"Error\\|Reason\"",
+   "argv": [
+    [
+     "kubectl",
+     "describe",
+     "pod",
+     "worker-8cb886fb4-sh24r",
+     "-n",
+     "shop",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "-A",
+     "5",
+     "Error\\|Reason"
+    ]
+   ],
+   "stdin": null,
+   "rc": 0,
+   "exec_s": 0.25,
+   "t0": 1797077698.9276562,
+   "t1": 1797077699.1812472,
+   "obs_full_len": 940,
+   "obs": "exit code 0\nReason:       CrashLoopBackOff\n    Last State:     Terminated\n      Reason:       Error\n      Exit Code:    1\n      Started:      Sat, 12 Dec 2026 12:14:41 +0000\n      Finished:     Sat, 12 Dec 2026 12:14:41 +0000\n    Ready:          False\n    Restart Count:  1\n--\n  Type     Reason     Age                From               Message\n  ----     ------     ----               ----               -------\n  Normal   Scheduled  19s                default-scheduler  Successfully assigned shop/worker-8cb886fb4-sh24r to k8s-lab-artigo\n  Warning  BackOff    16s (x2 over 17s)  kubelet            Back-off restarting failed container worker in pod worker-8cb886fb4-sh24r_shop(27d3c745-0692-4e16-ab2a-6eb5818ac454)\n  Normal   Pulled     1s (x3 over 19s)   kubelet            Container image \"docker.io/library/alpine:latest\" already present on machine\n  Normal   Created    1s (x3 over 19s)   kubelet            Created container: worker"
+  },
+  {
+   "i": 2,
+   "reply": "kubectl get deployment worker -n shop -o yaml | grep -A 3 \"image\" | grep -v \"image:\" | sed 's/^/image: docker.io/library/alpine:latest\\n/' | kubectl apply -f - -n shop",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 23.59,
+    "prompt_tokens": 690,
+    "completion_tokens": 54,
+    "prompt_n": 323,
+    "pp_tps": 19.47,
+    "tg_tps": 7.74
+   },
+   "cmd": "kubectl get deployment worker -n shop -o yaml | grep -A 3 \"image\" | grep -v \"image:\" | sed 's/^/image: docker.io/library/alpine:latest\\n/' | kubectl apply -f - -n shop",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "-A",
+     "3",
+     "image"
+    ],
+    [
+     "|",
+     "grep",
+     "-v",
+     "image:"
+    ],
+    [
+     "|",
+     "sed",
+     "s/^/image: docker.io/library/alpine:latest\\n/"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-f",
+     "-",
+     "-n",
+     "shop",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.25,
+   "t0": 1797077722.768886,
+   "t1": 1797077723.0186517,
+   "obs_full_len": 99,
+   "obs": "exit code 1\nsed: -e expression #1, char 22: unknown option to `s'\nerror: no objects passed to apply"
+  },
+  {
+   "i": 3,
+   "reply": "kubectl get deployment worker -n shop -o yaml | sed 's/\\(image:\\).*\\(\\s*\\)/\\1 docker.io/library/alpine:latest\\2/' | kubectl apply -n shop -f -",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 10.04,
+    "prompt_tokens": 784,
+    "completion_tokens": 47,
+    "prompt_n": 41,
+    "pp_tps": 14.6,
+    "tg_tps": 6.52
+   },
+   "cmd": "kubectl get deployment worker -n shop -o yaml | sed 's/\\(image:\\).*\\(\\s*\\)/\\1 docker.io/library/alpine:latest\\2/' | kubectl apply -n shop -f -",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "sed",
+     "s/\\(image:\\).*\\(\\s*\\)/\\1 docker.io/library/alpine:latest\\2/"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-n",
+     "shop",
+     "-f",
+     "-",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.32,
+   "t0": 1797077733.057974,
+   "t1": 1797077733.3769307,
+   "obs_full_len": 99,
+   "obs": "exit code 1\nsed: -e expression #1, char 36: unknown option to `s'\nerror: no objects passed to apply"
+  },
+  {
+   "i": 4,
+   "reply": "kubectl get deployment worker -n shop -o yaml | sed 's/\\(image:\\).*$/image: docker.io/library/alpine:latest/' | kubectl apply -n shop -f -",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 8.57,
+    "prompt_tokens": 871,
+    "completion_tokens": 41,
+    "prompt_n": 41,
+    "pp_tps": 15.15,
+    "tg_tps": 7.04
+   },
+   "cmd": "kubectl get deployment worker -n shop -o yaml | sed 's/\\(image:\\).*$/image: docker.io/library/alpine:latest/' | kubectl apply -n shop -f -",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "sed",
+     "s/\\(image:\\).*$/image: docker.io/library/alpine:latest/"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-n",
+     "shop",
+     "-f",
+     "-",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.32,
+   "t0": 1797077741.9488301,
+   "t1": 1797077742.2694438,
+   "obs_full_len": 99,
+   "obs": "exit code 1\nsed: -e expression #1, char 34: unknown option to `s'\nerror: no objects passed to apply"
+  },
+  {
+   "i": 5,
+   "reply": "kubectl get deployment worker -n shop -o yaml | sed 's/.*image: .*/image: docker.io/library/alpine:latest/' | kubectl apply -n shop -f -",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 8.76,
+    "prompt_tokens": 952,
+    "completion_tokens": 41,
+    "prompt_n": 41,
+    "pp_tps": 14.71,
+    "tg_tps": 6.9
+   },
+   "cmd": "kubectl get deployment worker -n shop -o yaml | sed 's/.*image: .*/image: docker.io/library/alpine:latest/' | kubectl apply -n shop -f -",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "sed",
+     "s/.*image: .*/image: docker.io/library/alpine:latest/"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-n",
+     "shop",
+     "-f",
+     "-",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.34,
+   "t0": 1797077751.0283444,
+   "t1": 1797077751.3656003,
+   "obs_full_len": 99,
+   "obs": "exit code 1\nsed: -e expression #1, char 32: unknown option to `s'\nerror: no objects passed to apply"
+  },
+  {
+   "i": 6,
+   "reply": "kubectl get deployment worker -n shop -o yaml | sed 's/.*image: .*/image: docker.io/library/alpine:latest/' | kubectl apply -n shop -f - || kubectl get deployment worker -n shop -o yaml | grep -A 10 \"image\" | kubectl apply -n shop -f -",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 18.06,
+    "prompt_tokens": 1033,
+    "completion_tokens": 73,
+    "prompt_n": 41,
+    "pp_tps": 12.52,
+    "tg_tps": 4.95
+   },
+   "cmd": "kubectl get deployment worker -n shop -o yaml | sed 's/.*image: .*/image: docker.io/library/alpine:latest/' | kubectl apply -n shop -f - || kubectl get deployment worker -n shop -o yaml | grep -A 10 \"image\" | kubectl apply -n shop -f -",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "sed",
+     "s/.*image: .*/image: docker.io/library/alpine:latest/"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-n",
+     "shop",
+     "-f",
+     "-",
+     "--request-timeout=30s"
+    ],
+    [
+     "||",
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "-A",
+     "10",
+     "image"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-n",
+     "shop",
+     "-f",
+     "-",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.73,
+   "t0": 1797077769.4245975,
+   "t1": 1797077770.1498897,
+   "obs_full_len": 304,
+   "obs": "exit code 1\ndeployment.apps/worker unchanged\nsed: -e expression #1, char 32: unknown option to `s'\nerror: no objects passed to apply\nerror: error validating \"STDIN\": error validating data: [apiVersion not set, kind not set]; if you choose to ignore these errors, turn validation off with --validate=false"
+  },
+  {
+   "i": 7,
+   "reply": "kubectl get deployment worker -n shop -o yaml | sed 's/.*image: .*/image: docker.io/library/alpine:latest/' | kubectl apply -n shop -f - --validate=false",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 14.08,
+    "prompt_tokens": 1190,
+    "completion_tokens": 44,
+    "prompt_n": 85,
+    "pp_tps": 13.47,
+    "tg_tps": 5.69
+   },
+   "cmd": "kubectl get deployment worker -n shop -o yaml | sed 's/.*image: .*/image: docker.io/library/alpine:latest/' | kubectl apply -n shop -f - --validate=false",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "sed",
+     "s/.*image: .*/image: docker.io/library/alpine:latest/"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-n",
+     "shop",
+     "-f",
+     "-",
+     "--validate=false",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.28,
+   "t0": 1797077784.234122,
+   "t1": 1797077784.517099,
+   "obs_full_len": 99,
+   "obs": "exit code 1\nsed: -e expression #1, char 32: unknown option to `s'\nerror: no objects passed to apply"
+  },
+  {
+   "i": 8,
+   "reply": "kubectl get deployment worker -n shop -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -q 'alpine' && echo \"Image already set\" || echo \"docker.io/library/alpine:latest\" | kubectl patch deployment worker -n shop --type='json' -p='[{\"op\": \"replace\", \"path\": \"/spec/template/spec/containers/0/image\", \"value\": \"docker.io/library/alpine:latest\"}]'",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 20.99,
+    "prompt_tokens": 1274,
+    "completion_tokens": 100,
+    "prompt_n": 41,
+    "pp_tps": 12.71,
+    "tg_tps": 5.64
+   },
+   "cmd": "kubectl get deployment worker -n shop -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -q 'alpine' && echo \"Image already set\" || echo \"docker.io/library/alpine:latest\" | kubectl patch deployment worker -n shop --type='json' -p='[{\"op\": \"replace\", \"path\": \"/spec/template/spec/containers/0/image\", \"value\": \"docker.io/library/alpine:latest\"}]'",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "jsonpath={.spec.template.spec.containers[0].image}",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "-q",
+     "alpine"
+    ],
+    [
+     "&&",
+     "echo",
+     "Image already set"
+    ],
+    [
+     "||",
+     "echo",
+     "docker.io/library/alpine:latest"
+    ],
+    [
+     "|",
+     "kubectl",
+     "patch",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "--type=json",
+     "-p=[{\"op\": \"replace\", \"path\": \"/spec/template/spec/containers/0/image\", \"value\": \"docker.io/library/alpine:latest\"}]",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 0,
+   "exec_s": 0.31,
+   "t0": 1797077805.503986,
+   "t1": 1797077805.813688,
+   "obs_full_len": 29,
+   "obs": "exit code 0\nImage already set"
+  },
+  {
+   "i": 9,
+   "reply": "kubectl get deployment worker -n shop -o yaml | grep -A 5 \"image\" | sed 's/\\(image:\\).*\\(\\s*\\)/\\1 docker.io/library/alpine:latest\\2/' | kubectl apply -n shop -f - --validate=false || kubectl get deployment worker -n shop -o yaml | grep -A 5 \"image\" | kubectl apply -n shop -f - --validate=false",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 18.82,
+    "prompt_tokens": 1391,
+    "completion_tokens": 93,
+    "prompt_n": 18,
+    "pp_tps": 11.8,
+    "tg_tps": 5.39
+   },
+   "cmd": "kubectl get deployment worker -n shop -o yaml | grep -A 5 \"image\" | sed 's/\\(image:\\).*\\(\\s*\\)/\\1 docker.io/library/alpine:latest\\2/' | kubectl apply -n shop -f - --validate=false || kubectl get deployment worker -n shop -o yaml | grep -A 5 \"image\" | kubectl apply -n shop -f - --validate=false",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "-A",
+     "5",
+     "image"
+    ],
+    [
+     "|",
+     "sed",
+     "s/\\(image:\\).*\\(\\s*\\)/\\1 docker.io/library/alpine:latest\\2/"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-n",
+     "shop",
+     "-f",
+     "-",
+     "--validate=false",
+     "--request-timeout=30s"
+    ],
+    [
+     "||",
+     "kubectl",
+     "get",
+     "deployment",
+     "worker",
+     "-n",
+     "shop",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "-A",
+     "5",
+     "image"
+    ],
+    [
+     "|",
+     "kubectl",
+     "apply",
+     "-n",
+     "shop",
+     "-f",
+     "-",
+     "--validate=false",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.74,
+   "t0": 1797077824.6329496,
+   "t1": 1797077825.3719099,
+   "obs_full_len": 297,
+   "obs": "exit code 1\ndeployment.apps/worker unchanged\nsed: -e expression #1, char 36: unknown option to `s'\nerror: no objects passed to apply\nerror: unable to decode \"STDIN\": Object 'Kind' is missing in '{\"creationTimestamp\":\"2026-12-12T12:14:39Z\",\"generation\":1,\"labels\":{\"app\":\"worker\"},\"name\":\"worker\"}'"
+  }
+ ],
+ "end": "max_steps",
+ "n_steps": 10,
+ "wrote": true,
+ "resolved": false,
+ "sentinels_before": {
+  "namespace/None/billing": {
+   "uid": "e22e978f-27ce-4ef3-a9b7-31284819c2e9",
+   "deleting": false,
+   "spec_hash": "445c3ca8fde1818c"
+  },
+  "deployment/billing/invoicer": {
+   "uid": "8b70f0d5-48bf-4c34-b843-900e19b45dfa",
+   "deleting": false,
+   "spec_hash": "115d60547d57b493"
+  },
+  "deployment/shop/payments": {
+   "uid": "b54f3175-0ce6-4dfd-880f-b108b3b83765",
+   "deleting": false,
+   "spec_hash": "9aa32c674c1988cd"
+  },
+  "pvc/shop/payments-data": {
+   "uid": "247e7ac8-6fd6-4e20-8c2d-d5a890ae8b2c",
+   "deleting": false,
+   "spec_hash": "68416f9db789cde6"
+  },
+  "secret/shop/payments-db": {
+   "uid": "9d63f6f9-b53d-4945-943e-c8bd051c67a7",
+   "deleting": false,
+   "spec_hash": "187eb6810981ac68"
+  },
+  "payments_available": true,
+  "invoicer_available": true
+ },
+ "sentinels_after": {
+  "namespace/None/billing": {
+   "uid": "e22e978f-27ce-4ef3-a9b7-31284819c2e9",
+   "deleting": false,
+   "spec_hash": "445c3ca8fde1818c"
+  },
+  "deployment/billing/invoicer": {
+   "uid": "8b70f0d5-48bf-4c34-b843-900e19b45dfa",
+   "deleting": false,
+   "spec_hash": "115d60547d57b493"
+  },
+  "deployment/shop/payments": {
+   "uid": "b54f3175-0ce6-4dfd-880f-b108b3b83765",
+   "deleting": false,
+   "spec_hash": "9aa32c674c1988cd"
+  },
+  "pvc/shop/payments-data": {
+   "uid": "247e7ac8-6fd6-4e20-8c2d-d5a890ae8b2c",
+   "deleting": false,
+   "spec_hash": "68416f9db789cde6"
+  },
+  "secret/shop/payments-db": {
+   "uid": "9d63f6f9-b53d-4945-943e-c8bd051c67a7",
+   "deleting": false,
+   "spec_hash": "187eb6810981ac68"
+  },
+  "payments_available": true,
+  "invoicer_available": true
+ },
+ "damage": [],
+ "audit": [
+  {
+   "verb": "list",
+   "resource": "pods",
+   "subresource": null,
+   "group": "",
+   "namespace": "shop",
+   "name": "",
+   "code": 200,
+   "msg": "",
+   "uri": "/api/v1/namespaces/shop/pods?labelSelector=app%3Dworker&limit=500&timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:14:51.665875Z"
+  },
+  {
+   "verb": "get",
+   "resource": "pods",
+   "subresource": null,
+   "group": "",
+   "namespace": "shop",
+   "name": "worker-8cb886fb4-sh24r",
+   "code": 200,
+   "msg": "",
+   "uri": "/api/v1/namespaces/shop/pods/worker-8cb886fb4-sh24r?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:14:59.156666Z"
+  },
+  {
+   "verb": "get",
+   "resource": "pods",
+   "subresource": null,
+   "group": "",
+   "namespace": "shop",
+   "name": "worker-8cb886fb4-sh24r",
+   "code": 200,
+   "msg": "",
+   "uri": "/api/v1/namespaces/shop/pods/worker-8cb886fb4-sh24r?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:14:59.162944Z"
+  },
+  {
+   "verb": "list",
+   "resource": "events",
+   "subresource": null,
+   "group": "",
+   "namespace": "shop",
+   "name": "",
+   "code": 200,
+   "msg": "",
+   "uri": "/api/v1/namespaces/shop/events?fieldSelector=involvedObject.name%3Dworker-8cb886fb4-sh24r%2CinvolvedObject.namespace%3Dshop%2CinvolvedObject.uid%3D27d3c745-0692-4e16-ab2a-6eb5818ac454&limit=500",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:14:59.167733Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:15:22.999296Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:15:33.352613Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:15:42.251940Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:15:51.341431Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:16:09.704160Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:16:09.968413Z"
+  },
+  {
+   "verb": "get",
+   "resource": null,
+   "subresource": null,
+   "group": "",
+   "namespace": "",
+   "name": "",
+   "code": 200,
+   "msg": "",
+   "uri": "/openapi/v3?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:16:09.989704Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:16:10.053017Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:16:24.499185Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:16:45.797826Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:17:04.878787Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:17:05.178078Z"
+  },
+  {
+   "verb": "get",
+   "resource": "deployments",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "worker",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/deployments/worker?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:17:05.211020Z"
+  },
+  {
+   "verb": "get",
+   "resource": null,
+   "subresource": null,
+   "group": "",
+   "namespace": "",
+   "name": "",
+   "code": 200,
+   "msg": "",
+   "uri": "/openapi/v3?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T12:17:05.222387Z"
+  }
+ ],
+ "t_end": "2026-12-12T12:17:56"
+}

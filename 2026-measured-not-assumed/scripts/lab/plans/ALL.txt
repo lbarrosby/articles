@@ -1,0 +1,142 @@
+# plan A, seed 20261212
+rollout probe 1 READINESS=http
+drain pdb-graceful 1 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+rollout noprobe 1 READINESS=none
+drain pdb 1 PDB_MAXUNAV=1
+node-failure tol10 1 TOL_S=10
+node-failure default 1
+drain nopdb 1
+rollout probe-graceful 1 READINESS=http DELAY_SHUTDOWN=5
+drain nopdb-graceful 1 DELAY_SHUTDOWN=5
+node-failure default 2
+drain nopdb-graceful 2 DELAY_SHUTDOWN=5
+rollout noprobe 2 READINESS=none
+rollout probe-graceful 2 READINESS=http DELAY_SHUTDOWN=5
+drain pdb 2 PDB_MAXUNAV=1
+drain pdb-graceful 2 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+rollout probe 2 READINESS=http
+drain nopdb 2
+node-failure tol10 2 TOL_S=10
+drain pdb-graceful 3 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+node-failure tol10 3 TOL_S=10
+drain nopdb 3
+drain pdb 3 PDB_MAXUNAV=1
+rollout probe-graceful 3 READINESS=http DELAY_SHUTDOWN=5
+node-failure default 3
+rollout probe 3 READINESS=http
+drain nopdb-graceful 3 DELAY_SHUTDOWN=5
+rollout noprobe 3 READINESS=none
+node-failure tol10 4 TOL_S=10
+rollout probe 4 READINESS=http
+drain pdb 4 PDB_MAXUNAV=1
+node-failure default 4
+drain pdb-graceful 4 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+drain nopdb 4
+rollout probe-graceful 4 READINESS=http DELAY_SHUTDOWN=5
+drain nopdb-graceful 4 DELAY_SHUTDOWN=5
+rollout noprobe 4 READINESS=none
+rollout noprobe 5 READINESS=none
+node-failure default 5
+drain nopdb 5
+drain nopdb-graceful 5 DELAY_SHUTDOWN=5
+rollout probe-graceful 5 READINESS=http DELAY_SHUTDOWN=5
+rollout probe 5 READINESS=http
+drain pdb 5 PDB_MAXUNAV=1
+drain pdb-graceful 5 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+node-failure tol10 5 TOL_S=10
+drain nopdb-graceful 6 DELAY_SHUTDOWN=5
+rollout probe 6 READINESS=http
+drain pdb 6 PDB_MAXUNAV=1
+drain pdb-graceful 6 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+drain nopdb 6
+rollout noprobe 6 READINESS=none
+rollout probe-graceful 6 READINESS=http DELAY_SHUTDOWN=5
+node-failure tol10 6 TOL_S=10
+node-failure default 6
+drain nopdb 7
+drain pdb 7 PDB_MAXUNAV=1
+node-failure tol10 7 TOL_S=10
+node-failure default 7
+rollout probe-graceful 7 READINESS=http DELAY_SHUTDOWN=5
+rollout probe 7 READINESS=http
+drain pdb-graceful 7 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+drain nopdb-graceful 7 DELAY_SHUTDOWN=5
+rollout noprobe 7 READINESS=none
+rollout noprobe 8 READINESS=none
+node-failure default 8
+node-failure tol10 8 TOL_S=10
+drain nopdb-graceful 8 DELAY_SHUTDOWN=5
+rollout probe 8 READINESS=http
+rollout probe-graceful 8 READINESS=http DELAY_SHUTDOWN=5
+drain nopdb 8
+drain pdb 8 PDB_MAXUNAV=1
+drain pdb-graceful 8 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+rollout probe-graceful 9 READINESS=http DELAY_SHUTDOWN=5
+drain nopdb 9
+node-failure tol10 9 TOL_S=10
+drain nopdb-graceful 9 DELAY_SHUTDOWN=5
+node-failure default 9
+rollout probe 9 READINESS=http
+rollout noprobe 9 READINESS=none
+drain pdb-graceful 9 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+drain pdb 9 PDB_MAXUNAV=1
+rollout probe 10 READINESS=http
+node-failure tol10 10 TOL_S=10
+node-failure default 10
+drain pdb-graceful 10 PDB_MAXUNAV=1 DELAY_SHUTDOWN=5
+rollout noprobe 10 READINESS=none
+drain nopdb 10
+drain pdb 10 PDB_MAXUNAV=1
+rollout probe-graceful 10 READINESS=http DELAY_SHUTDOWN=5
+drain nopdb-graceful 10 DELAY_SHUTDOWN=5
+@ bash /opt/k8s-tested-lab/lab/cm.sh 20s
+# plan B, seed 20261212; requires node-monitor-grace-period=20s
+node-failure cm20 1
+node-failure cm20-tol10 1 TOL_S=10
+node-failure cm20 2
+node-failure cm20-tol10 2 TOL_S=10
+node-failure cm20-tol10 3 TOL_S=10
+node-failure cm20 3
+node-failure cm20 4
+node-failure cm20-tol10 4 TOL_S=10
+node-failure cm20-tol10 5 TOL_S=10
+node-failure cm20 5
+node-failure cm20-tol10 6 TOL_S=10
+node-failure cm20-tol10 7 TOL_S=10
+node-failure cm20-tol10 8 TOL_S=10
+node-failure cm20-tol10 9 TOL_S=10
+node-failure cm20-tol10 10 TOL_S=10
+@ bash /opt/k8s-tested-lab/lab/cm.sh default
+# plan C, seed 20261212
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 1 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 1 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 2 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 2 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 3 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 3 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 4 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 4 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 5 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 5 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 6 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 6 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 7 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 7 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 8 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 8 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6

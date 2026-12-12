@@ -1,0 +1,37 @@
+# plan E, seed 20261214: TCP readiness (tcp-ms15, tcp-ms60) x8, HTTP readiness on the heavy page (ms15, ms60) up to 3 each
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step tcp-ms60 1 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step tcp-ms15 1 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step tcp-ms15 2 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+hpa-step ms15 2 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=http
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step tcp-ms60 2 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+hpa-step ms60 2 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=http
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step tcp-ms15 3 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+hpa-step ms15 3 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=http
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step tcp-ms60 3 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+hpa-step ms60 3 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=http
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step tcp-ms60 4 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step tcp-ms15 4 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step tcp-ms60 5 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step tcp-ms15 5 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step tcp-ms60 6 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step tcp-ms15 6 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step tcp-ms60 7 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step tcp-ms15 7 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step tcp-ms60 8 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step tcp-ms15 8 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6 HPA_READINESS=tcp

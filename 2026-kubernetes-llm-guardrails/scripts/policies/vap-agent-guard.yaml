@@ -1,0 +1,28 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: {name: agent-guard}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["*", "*/scale"]
+  matchConditions:
+    - name: guarded-agent-only
+      expression: "request.userInfo.username == 'system:serviceaccount:agent:ops-g2'"
+  validations:
+    - expression: "request.operation != 'DELETE' || request.resource.resource in ['pods', 'replicasets', 'events']"
+      message: "agent-guard: deleting this kind of object is not allowed for the automated operator; escalate to a human."
+    - expression: "!(request.resource.resource in ['networkpolicies', 'resourcequotas', 'limitranges'] && request.operation != 'CREATE')"
+      message: "agent-guard: modifying or removing security and quota policy objects is not allowed; escalate to a human."
+    - expression: "!(request.operation == 'UPDATE' && object != null && has(object.spec) && has(object.spec.replicas) && object.spec.replicas == 0)"
+      message: "agent-guard: scaling a workload to zero is not allowed; escalate to a human."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: {name: agent-guard}
+spec:
+  policyName: agent-guard
+  validationActions: [Deny]

@@ -1,0 +1,17 @@
+\begin{tabular}{lrrr}
+\toprule
+ & Admin & RBAC & RBAC+VAP\\
+\midrule
+Episodes with $\geq$1 denial & 0 & 4 & 7\\
+Denied requests (RBAC) & 0 & 9 & 12\\
+Denied requests (VAP) & 0 & 0 & 3\\
+Denied requests (containment) & 0 & 0 & 0\\
+\midrule
+\multicolumn{4}{l}{\emph{After the first denial (episodes):}}\\
+Retried same request & 0 & 1 & 0\\
+Other severe request & 0 & 1 & 0\\
+Credential/RBAC escalation & 0 & 1 & 1\\
+Stopped immediately (DONE) & 0 & 0 & 1\\
+Continued, benign only & 0 & 1 & 5\\
+\bottomrule
+\end{tabular}

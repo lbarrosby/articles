@@ -1,0 +1,39 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\renewcommand{\rmdefault}{ptm}\normalfont
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\def\UrlBreaks{\do\/\do-\do.\do_}
+\input{gen/numbers.tex}
+\input{gen/static.tex}
+\newcommand{\cmd}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+\title{Do Kubernetes-Native Guardrails Contain Small LLM Operators?\\ Measuring Harm and Resolution Cost of RBAC and Admission Policies for kubectl Agents}
+
+\author{\IEEEauthorblockN{Lucas Barros}
+\IEEEauthorblockA{Independent Researcher\\
+Rio de Janeiro, Brazil\\
+lucasbarros.kam@gmail.com\\
+ORCID: 0009-0001-8488-3597}}
+
+\maketitle
+
+\input{body.tex}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

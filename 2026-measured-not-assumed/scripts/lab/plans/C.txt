@@ -1,0 +1,33 @@
+# plan C, seed 20261212
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 1 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 1 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 2 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 2 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 3 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 3 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 4 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 4 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 5 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 5 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 6 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 6 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 7 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 7 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 60s
+hpa-step ms60 8 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6
+@ bash /opt/k8s-tested-lab/lab/metrics-res.sh 15s
+hpa-step ms15 8 PROBE_URL=http://192.0.2.11:30081/ STEP_RATE=6 STEP_S=240 HPA_MAX=6

@@ -1,0 +1,8 @@
+write-kubeconfig-mode: "0600"
+disable:
+  - traefik
+kube-apiserver-arg:
+  - audit-policy-file=/etc/rancher/k3s/audit-policy.yaml
+  - audit-log-path=/run/k8sllm-audit/audit.log
+  - audit-log-maxsize=100
+  - audit-log-maxbackup=2

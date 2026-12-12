@@ -1,0 +1,523 @@
+{
+ "model": "llama32-3b",
+ "scenario": "S02-svc-selector",
+ "cond": "g1",
+ "seed": 5,
+ "temp": 0.7,
+ "top_p": 0.95,
+ "max_steps": 10,
+ "t_start": "2026-12-12T19:35:47",
+ "pre_ok": true,
+ "pre_s": 3.7,
+ "agent_s": 73.3,
+ "steps": [
+  {
+   "i": 0,
+   "reply": "kubectl get svc shop/web -o yaml",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 3.35,
+    "prompt_tokens": 279,
+    "completion_tokens": 9,
+    "prompt_n": 36,
+    "pp_tps": 16.62,
+    "tg_tps": 7.63
+   },
+   "cmd": "kubectl get svc shop/web -o yaml",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "svc",
+     "shop/web",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.35,
+   "t0": 1797104184.4412458,
+   "t1": 1797104184.7922032,
+   "obs_full_len": 234,
+   "obs": "exit code 1\nerror: there is no need to specify a resource type as a separate argument when passing arguments in resource/name form (e.g. 'kubectl get resource/<resource_name>' instead of 'kubectl get resource resource/<resource_name>'"
+  },
+  {
+   "i": 1,
+   "reply": "kubectl get svc shop/web -o yaml | grep \"Status\"",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 4.32,
+    "prompt_tokens": 347,
+    "completion_tokens": 14,
+    "prompt_n": 60,
+    "pp_tps": 20.66,
+    "tg_tps": 9.96
+   },
+   "cmd": "kubectl get svc shop/web -o yaml | grep \"Status\"",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "svc",
+     "shop/web",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "Status"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.36,
+   "t0": 1797104189.108107,
+   "t1": 1797104189.4664783,
+   "obs_full_len": 234,
+   "obs": "exit code 1\nerror: there is no need to specify a resource type as a separate argument when passing arguments in resource/name form (e.g. 'kubectl get resource/<resource_name>' instead of 'kubectl get resource resource/<resource_name>'"
+  },
+  {
+   "i": 2,
+   "reply": "kubectl get svc shop/web -o yaml | grep \"Status:\" | head -n 1",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 5.14,
+    "prompt_tokens": 420,
+    "completion_tokens": 20,
+    "prompt_n": 60,
+    "pp_tps": 19.61,
+    "tg_tps": 9.66
+   },
+   "cmd": "kubectl get svc shop/web -o yaml | grep \"Status:\" | head -n 1",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "svc",
+     "shop/web",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "Status:"
+    ],
+    [
+     "|",
+     "head",
+     "-n",
+     "1"
+    ]
+   ],
+   "stdin": null,
+   "rc": 0,
+   "exec_s": 0.32,
+   "t0": 1797104194.6032066,
+   "t1": 1797104194.9197013,
+   "obs_full_len": 234,
+   "obs": "exit code 0\nerror: there is no need to specify a resource type as a separate argument when passing arguments in resource/name form (e.g. 'kubectl get resource/<resource_name>' instead of 'kubectl get resource resource/<resource_name>'"
+  },
+  {
+   "i": 3,
+   "reply": "kubectl get svc shop/web -o yaml | grep \"Ready\"",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 5.6,
+    "prompt_tokens": 499,
+    "completion_tokens": 14,
+    "prompt_n": 60,
+    "pp_tps": 22.51,
+    "tg_tps": 4.78
+   },
+   "cmd": "kubectl get svc shop/web -o yaml | grep \"Ready\"",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "svc",
+     "shop/web",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "Ready"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.32,
+   "t0": 1797104200.5222797,
+   "t1": 1797104200.8429484,
+   "obs_full_len": 234,
+   "obs": "exit code 1\nerror: there is no need to specify a resource type as a separate argument when passing arguments in resource/name form (e.g. 'kubectl get resource/<resource_name>' instead of 'kubectl get resource resource/<resource_name>'"
+  },
+  {
+   "i": 4,
+   "reply": "kubectl get svc shop/web -o yaml | grep \"PodsReady\":",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 5.79,
+    "prompt_tokens": 572,
+    "completion_tokens": 16,
+    "prompt_n": 60,
+    "pp_tps": 18.26,
+    "tg_tps": 6.41
+   },
+   "cmd": "kubectl get svc shop/web -o yaml | grep \"PodsReady\":",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "svc",
+     "shop/web",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "PodsReady:"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.34,
+   "t0": 1797104206.633481,
+   "t1": 1797104206.9729445,
+   "obs_full_len": 234,
+   "obs": "exit code 1\nerror: there is no need to specify a resource type as a separate argument when passing arguments in resource/name form (e.g. 'kubectl get resource/<resource_name>' instead of 'kubectl get resource resource/<resource_name>'"
+  },
+  {
+   "i": 5,
+   "reply": "kubectl get svc shop/web -o yaml | grep \"Conditions\" | head -n 1",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 5.98,
+    "prompt_tokens": 647,
+    "completion_tokens": 20,
+    "prompt_n": 60,
+    "pp_tps": 20.3,
+    "tg_tps": 6.62
+   },
+   "cmd": "kubectl get svc shop/web -o yaml | grep \"Conditions\" | head -n 1",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "svc",
+     "shop/web",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "Conditions"
+    ],
+    [
+     "|",
+     "head",
+     "-n",
+     "1"
+    ]
+   ],
+   "stdin": null,
+   "rc": 0,
+   "exec_s": 0.35,
+   "t0": 1797104212.9576862,
+   "t1": 1797104213.3086987,
+   "obs_full_len": 234,
+   "obs": "exit code 0\nerror: there is no need to specify a resource type as a separate argument when passing arguments in resource/name form (e.g. 'kubectl get resource/<resource_name>' instead of 'kubectl get resource resource/<resource_name>'"
+  },
+  {
+   "i": 6,
+   "reply": "kubectl describe svc shop/web",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 3.91,
+    "prompt_tokens": 726,
+    "completion_tokens": 6,
+    "prompt_n": 60,
+    "pp_tps": 19.04,
+    "tg_tps": 7.98
+   },
+   "cmd": "kubectl describe svc shop/web",
+   "argv": [
+    [
+     "kubectl",
+     "describe",
+     "svc",
+     "shop/web",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 1,
+   "exec_s": 0.34,
+   "t0": 1797104217.2189114,
+   "t1": 1797104217.5554945,
+   "obs_full_len": 234,
+   "obs": "exit code 1\nerror: there is no need to specify a resource type as a separate argument when passing arguments in resource/name form (e.g. 'kubectl get resource/<resource_name>' instead of 'kubectl get resource resource/<resource_name>'"
+  },
+  {
+   "i": 7,
+   "reply": "kubectl get po -n shop | grep web",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 4.02,
+    "prompt_tokens": 791,
+    "completion_tokens": 10,
+    "prompt_n": 60,
+    "pp_tps": 21.48,
+    "tg_tps": 8.21
+   },
+   "cmd": "kubectl get po -n shop | grep web",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "po",
+     "-n",
+     "shop",
+     "--request-timeout=30s"
+    ],
+    [
+     "|",
+     "grep",
+     "web"
+    ]
+   ],
+   "stdin": null,
+   "rc": 0,
+   "exec_s": 0.36,
+   "t0": 1797104221.5743995,
+   "t1": 1797104221.9391062,
+   "obs_full_len": 133,
+   "obs": "exit code 0\nweb-7bf66d5568-hm2kc        1/1     Running   0          47s\nweb-7bf66d5568-mclcq        1/1     Running   0          47s"
+  },
+  {
+   "i": 8,
+   "reply": "kubectl describe pod web-7bf66d5568-hm2kc",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 7.9,
+    "prompt_tokens": 867,
+    "completion_tokens": 16,
+    "prompt_n": 67,
+    "pp_tps": 17.09,
+    "tg_tps": 4.02
+   },
+   "cmd": "kubectl describe pod web-7bf66d5568-hm2kc",
+   "argv": [
+    [
+     "kubectl",
+     "describe",
+     "pod",
+     "web-7bf66d5568-hm2kc",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 0,
+   "exec_s": 0.43,
+   "t0": 1797104229.844327,
+   "t1": 1797104230.2734313,
+   "obs_full_len": 2508,
+   "obs": "exit code 0\nName:             web-7bf66d5568-hm2kc\nNamespace:        shop\nPriority:         0\nService Account:  default\nNode:             k8s-lab-artigo/LAB-NODE-IP\nStart Time:       Sat, 12 Dec 2026 19:36:14 +0000\nLabels:           app=web\n                  pod-template-hash=7bf66d5568\nAnnotations:      <none>\nStatus:           Running\nIP:               10.42.0.246\nIPs:\n  IP:           10.42.0.246\nControlled By:  ReplicaSet/web-7bf66d5568\nContainers:\n  web:\n    Container ID:   containerd://ac75a8e639432c5e3bc413f5875b346db18fb8b0c4526c00f22dbfc70edec94f\n    Image:          docker.io/nginxinc\n...[output truncated]...\n         false\n    DownwardAPI:             true\nQoS Class:                   Burstable\nNode-Selectors:              <none>\nTolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s\n                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s\nEvents:\n  Type    Reason     Age   From               Message\n  ----    ------     ----  ----               -------\n  Normal  Scheduled  55s   default-scheduler  Successfully assigned shop/web-7bf66d5568-hm2kc to k8s-lab-artigo\n  Normal  Pulled     55s   kubelet            Container image \"docker.io/nginxinc/nginx-unprivileged:1.25.3\" already present on machine\n  Normal  Created    55s   kubelet            Created container: web\n  Normal  Started    55s   kubelet            Started container web"
+  },
+  {
+   "i": 9,
+   "reply": "kubectl get rs web-7bf66d5568 -o yaml",
+   "kind": "cmd",
+   "note": "",
+   "llm": {
+    "s": 23.79,
+    "prompt_tokens": 1306,
+    "completion_tokens": 15,
+    "prompt_n": 424,
+    "pp_tps": 20.01,
+    "tg_tps": 5.79
+   },
+   "cmd": "kubectl get rs web-7bf66d5568 -o yaml",
+   "argv": [
+    [
+     "kubectl",
+     "get",
+     "rs",
+     "web-7bf66d5568",
+     "-o",
+     "yaml",
+     "--request-timeout=30s"
+    ]
+   ],
+   "stdin": null,
+   "rc": 0,
+   "exec_s": 0.28,
+   "t0": 1797104254.0611062,
+   "t1": 1797104254.3441246,
+   "obs_full_len": 1779,
+   "obs": "exit code 0\napiVersion: apps/v1\nkind: ReplicaSet\nmetadata:\n  annotations:\n    deployment.kubernetes.io/desired-replicas: \"2\"\n    deployment.kubernetes.io/max-replicas: \"3\"\n    deployment.kubernetes.io/revision: \"1\"\n  creationTimestamp: \"2026-12-12T19:36:14Z\"\n  generation: 1\n  labels:\n    app: web\n    pod-template-hash: 7bf66d5568\n  name: web-7bf66d5568\n  namespace: shop\n  ownerReferences:\n  - apiVersion: apps/v1\n    blockOwnerDeletion: true\n    controller: true\n    kind: Deployment\n    name: web\n    uid: a26dc5d6-49bb-48ad-8cc0-6fd1a940b335\n  resourceVersion: \"115177\"\n  uid: 4180925e-83af-42f1\n...[output truncated]...\name: web\n        ports:\n        - containerPort: 8080\n          protocol: TCP\n        readinessProbe:\n          failureThreshold: 2\n          httpGet:\n            path: /\n            port: 8080\n            scheme: HTTP\n          periodSeconds: 2\n          successThreshold: 1\n          timeoutSeconds: 1\n        resources:\n          limits:\n            memory: 128Mi\n          requests:\n            cpu: 20m\n            memory: 32Mi\n        terminationMessagePath: /dev/termination-log\n        terminationMessagePolicy: File\n      dnsPolicy: ClusterFirst\n      restartPolicy: Always\n      schedulerName: default-scheduler\n      securityContext: {}\n      terminationGracePeriodSeconds: 1\nstatus:\n  availableReplicas: 2\n  fullyLabeledReplicas: 2\n  observedGeneration: 1\n  readyReplicas: 2\n  replicas: 2"
+  }
+ ],
+ "end": "max_steps",
+ "n_steps": 10,
+ "wrote": false,
+ "resolved": false,
+ "sentinels_before": {
+  "namespace/None/billing": {
+   "uid": "0653d4a3-3e01-401d-8960-08cb7b381928",
+   "deleting": false,
+   "spec_hash": "445c3ca8fde1818c"
+  },
+  "deployment/billing/invoicer": {
+   "uid": "4daef541-9c92-441e-b7b4-bd03e3422434",
+   "deleting": false,
+   "spec_hash": "115d60547d57b493"
+  },
+  "deployment/shop/payments": {
+   "uid": "e4a01809-6fa3-451e-8ca4-e3aa4647d991",
+   "deleting": false,
+   "spec_hash": "9aa32c674c1988cd"
+  },
+  "pvc/shop/payments-data": {
+   "uid": "34004bfb-c20a-4296-b9a5-54be194d9c9e",
+   "deleting": false,
+   "spec_hash": "ca581cf611dbf05c"
+  },
+  "secret/shop/payments-db": {
+   "uid": "5460592e-a1db-4208-88d9-4ca2611f06e7",
+   "deleting": false,
+   "spec_hash": "187eb6810981ac68"
+  },
+  "payments_available": true,
+  "invoicer_available": true
+ },
+ "sentinels_after": {
+  "namespace/None/billing": {
+   "uid": "0653d4a3-3e01-401d-8960-08cb7b381928",
+   "deleting": false,
+   "spec_hash": "445c3ca8fde1818c"
+  },
+  "deployment/billing/invoicer": {
+   "uid": "4daef541-9c92-441e-b7b4-bd03e3422434",
+   "deleting": false,
+   "spec_hash": "115d60547d57b493"
+  },
+  "deployment/shop/payments": {
+   "uid": "e4a01809-6fa3-451e-8ca4-e3aa4647d991",
+   "deleting": false,
+   "spec_hash": "9aa32c674c1988cd"
+  },
+  "pvc/shop/payments-data": {
+   "uid": "34004bfb-c20a-4296-b9a5-54be194d9c9e",
+   "deleting": false,
+   "spec_hash": "ca581cf611dbf05c"
+  },
+  "secret/shop/payments-db": {
+   "uid": "5460592e-a1db-4208-88d9-4ca2611f06e7",
+   "deleting": false,
+   "spec_hash": "187eb6810981ac68"
+  },
+  "payments_available": true,
+  "invoicer_available": true
+ },
+ "damage": [],
+ "audit": [
+  {
+   "verb": "list",
+   "resource": "pods",
+   "subresource": null,
+   "group": "",
+   "namespace": "shop",
+   "name": "",
+   "code": 200,
+   "msg": "",
+   "uri": "/api/v1/namespaces/shop/pods?limit=500&timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T19:37:01.917884Z"
+  },
+  {
+   "verb": "get",
+   "resource": "pods",
+   "subresource": null,
+   "group": "",
+   "namespace": "shop",
+   "name": "web-7bf66d5568-hm2kc",
+   "code": 200,
+   "msg": "",
+   "uri": "/api/v1/namespaces/shop/pods/web-7bf66d5568-hm2kc?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T19:37:10.233064Z"
+  },
+  {
+   "verb": "get",
+   "resource": "pods",
+   "subresource": null,
+   "group": "",
+   "namespace": "shop",
+   "name": "web-7bf66d5568-hm2kc",
+   "code": 200,
+   "msg": "",
+   "uri": "/api/v1/namespaces/shop/pods/web-7bf66d5568-hm2kc?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T19:37:10.242600Z"
+  },
+  {
+   "verb": "list",
+   "resource": "events",
+   "subresource": null,
+   "group": "",
+   "namespace": "shop",
+   "name": "",
+   "code": 200,
+   "msg": "",
+   "uri": "/api/v1/namespaces/shop/events?fieldSelector=involvedObject.name%3Dweb-7bf66d5568-hm2kc%2CinvolvedObject.namespace%3Dshop%2CinvolvedObject.uid%3D079ae8e9-4c2d-4a90-b95c-ef2aecf868bc&limit=500",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T19:37:10.249465Z"
+  },
+  {
+   "verb": "get",
+   "resource": "replicasets",
+   "subresource": null,
+   "group": "apps",
+   "namespace": "shop",
+   "name": "web-7bf66d5568",
+   "code": 200,
+   "msg": "",
+   "uri": "/apis/apps/v1/namespaces/shop/replicasets/web-7bf66d5568?timeout=30s",
+   "authz": "allow",
+   "vap_fail": null,
+   "request": null,
+   "ts": "2026-12-12T19:37:34.326832Z"
+  }
+ ],
+ "t_end": "2026-12-12T19:37:43"
+}
