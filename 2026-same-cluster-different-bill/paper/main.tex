@@ -1,0 +1,267 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\renewcommand{\rmdefault}{ptm}\normalfont
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% ---- numbers: every value in the text is produced by scripts/analyze.py ----
+\input{gen/numbers.tex}
+\newcommand{\R}[1]{\ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textbf{[missing:\detokenize{#1}]}\fi}
+\newcommand{\pp}[1]{\R{#1}\%}
+\newcommand{\inputtab}[1]{\csname @@input\endcsname #1 }
+
+\begin{document}
+
+\title{Same Cluster, Different Bill: Regional List-Price Dispersion of Managed Kubernetes Nodes on AWS, Azure and OCI, with a Focus on Latin America}
+
+\author{\IEEEauthorblockN{Lucas Barros}
+\IEEEauthorblockA{Independent Researcher\\
+Rio de Janeiro, Brazil\\
+lucasbarros.kam@gmail.com\\
+ORCID: 0009-0001-8488-3597}}
+
+\maketitle
+
+\begin{abstract}
+Teams that run Kubernetes on a public cloud choose a region for latency, data residency and price, but published evidence on how much the region alone changes the price of an identical cluster is scarce and mostly comes from vendors. We took a single-day snapshot of public list prices on 12 December 2026 from the AWS Price List Bulk API (\R{aws.nregions} regions, \R{aws.nrows} on-demand Linux instance prices), the Azure Retail Prices API (\R{az.nregions} regions, \R{az.nseries} general-purpose and memory-optimized series) and the Oracle Cloud price list, together with the managed control-plane fees of EKS, AKS, GKE and OKE and the public AWS and Azure spot prices. Regional pricing behaves almost like one multiplier per region: in the median region, \R{aws.idx.within2.median}\% (AWS) and \R{azure.idx.within2.median}\% (Azure) of instance types lie within 2\% of that region's median price index. Relative to the US reference region, the median index ranges from \pp{aws.idx.min} to $+$\pp{aws.idx.max} on AWS and from \pp{azure.idx.min} to $+$\pp{azure.idx.max} on Azure. S\~ao Paulo costs $+$\pp{lat.aws.saeast.ref.med} on AWS and Brazil South $+$\pp{lat.azure.brsouth.ref.med} on Azure, for every one of the \R{lat.aws.saeast.ref.n} and \R{lat.azure.brsouth.ref.n} instance types compared, and the premium is larger on memory ($+$\pp{unit.aws.intel.gib.sprel}) than on vCPUs ($+$\pp{unit.aws.intel.vcpu.sprel}). Newer Latin American regions are far cheaper than S\~ao Paulo (AWS Mexico $+$\pp{lat.aws.mxcentral.ref.med}, Chile $+$\pp{lat.aws.sawest.ref.med}). The control-plane fee is the same in every region (USD \R{eks.std} per hour on EKS and AKS Standard) and is \R{cl.aws.intel.n50.cpshare}--\R{cl.aws.intel.n3.cpshare}\% of the monthly cost of a 3- to 50-node Intel reference cluster in the US. A 10-node cluster costs USD \R{cl.aws.intel.n10.ref} per month in \texttt{us-east-1} and USD \R{cl.aws.intel.n10.sp} in \texttt{sa-east-1}; OCI lists every region at the same price. On the AWS spot market the S\~ao Paulo premium inverts (median \pp{spot.aws.sp.prem.med} against \texttt{us-east-1}), while on Azure spot it persists ($+$\pp{spot.azure.sp.prem.med}). We release the derived data and scripts that produce every number in the paper.
+\end{abstract}
+
+\begin{IEEEkeywords}
+FinOps, cloud pricing, Kubernetes, managed Kubernetes, region selection, Latin America, spot instances, price dispersion
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Kubernetes~\cite{burns2016borg} has become the common substrate for running containerized services on public clouds, usually as a managed service in which the provider operates the control plane and the customer pays for worker virtual machines (VMs) plus, on most providers, an hourly cluster fee~\cite{eksprice,aksprice,gkeprice}. Cost has become a first-order operational concern: in a 2023 survey of the cloud-native community, about half of the respondents reported that Kubernetes had increased their cloud spending~\cite{cncffinops2023}. Among the levers that FinOps practitioners control, the choice of region is one of the few that is fixed at design time and expensive to change later. Provider guidance acknowledges that prices differ between regions and recommends choosing a region by cost when latency, residency and sovereignty allow it~\cite{awswellarch}, but it does not say by how much.
+
+The literature gives surprisingly little help. Economic studies of cloud prices build hedonic price indexes over time~\cite{byrne2018rise,mitropoulou2015hedonic,sawyer2023ppi}, and the U.S.\ Bureau of Labor Statistics states explicitly that region effects could not be quantified in its models~\cite{sawyer2023ppi}. Systems research on prices has focused on the spot market~\cite{agmon2013deconstructing,baughman2019deconstructing,irwin2019price,ekwe2018location}, and cost-performance comparisons of providers fix one configuration in one region~\cite{tharwani2024cost}. Practitioners in Latin America know that S\~ao Paulo is expensive, and some vendors publish region comparisons for marketing~\cite{ocipricing}, but neither gives a reproducible, provider-neutral measurement.
+
+This paper measures, from public price lists only, how much the region changes the list price of the same Kubernetes cluster. We focus on the compute part of the bill: on-demand Linux worker nodes and the managed control-plane fee. We pay particular attention to Latin America, where the cost of serving users from a local region is a recurring design question~\cite{corneo2021surrounded}. Our contributions are:
+\begin{enumerate}
+\item A reproducible, timestamped snapshot of on-demand Linux VM prices in all \R{aws.nregions} commercial AWS regions and \R{az.nregions} commercial Azure regions, the Oracle Cloud price list, the control-plane fees of four managed Kubernetes services, and the public AWS and Azure spot prices, with the scripts that derive every number (Section~\ref{sec:method}).
+\item A characterization of the structure of regional pricing: per-region price indexes with bootstrap confidence intervals, the uniformity of the regional multiplier across instance types, and implicit prices per vCPU-hour and per GiB-hour for nine processor-vendor groups (RQ1).
+\item A quantification of the Latin American premium, including the newer regions in Mexico, Chile and Brazil Southeast, with paired tests and effect sizes, and the observation that the regional multipliers of AWS and Azure in S\~ao Paulo coincide to the second decimal for matched Intel instance types (RQ2).
+\item The monthly cost of a reference cluster in every region, the share of the control-plane fee, and the range of costs a region choice spans (RQ3).
+\item A snapshot comparison of spot discounts showing that the S\~ao Paulo premium inverts on AWS spot but not on Azure spot (RQ4).
+\end{enumerate}
+
+\section{Background and Related Work}
+
+\subsection{Managed Kubernetes pricing}
+In a managed Kubernetes service the customer is billed for worker nodes at ordinary VM prices and, depending on the provider and tier, for the control plane. At the time of collection, Amazon EKS charged a flat fee per cluster-hour, raised for clusters on versions under extended support~\cite{eksprice}; Azure AKS offered a free tier without a financially backed SLA, a Standard tier and a Premium tier with long-term support~\cite{aksprice}; Google GKE charged a cluster management fee with a monthly free-tier credit~\cite{gkeprice}; and Oracle OKE offered basic clusters without a control-plane fee or SLA and enhanced clusters with an hourly fee~\cite{okecompare,ocipricelist}. Kubernetes itself descends from Google's Borg and Omega~\cite{burns2016borg}; its scheduling model makes the worker pool the dominant and most elastic cost.
+
+\subsection{Economics of cloud prices}
+Byrne, Corrado and Sichel built quality-adjusted price indexes for AWS compute, storage and database services from 2009 onwards, using US regions~\cite{byrne2018rise}. Mitropoulou et al.\ applied the hedonic method~\cite{rosen1974hedonic} to IaaS bundles across providers~\cite{mitropoulou2015hedonic}, and the BLS explored hedonic quality adjustment for its producer price index of cloud computing, leaving region out of the final models because its effect could not be isolated with public data~\cite{sawyer2023ppi}. Kilcioglu and Rao studied competition on price and quality between cloud providers~\cite{kilcioglu2016competition}, and Wu, Buyya and Ramamohanarao surveyed cloud pricing models~\cite{wu2019pricing}. None of these works reports the cross-sectional structure of prices across regions, which is the object of this paper.
+
+\subsection{Spot and transient servers}
+The spot market has been studied extensively: how EC2 spot prices were set~\cite{agmon2013deconstructing}, how they changed after AWS altered its mechanism in 2017~\cite{baughman2019deconstructing}, how transient servers should be priced~\cite{irwin2019price}, how to run services on them~\cite{sharma2015spotcheck}, and how spot markets of different regions interact~\cite{cheng2016spot}. Ekwe-Ekwe and Barker showed with 60 days of data that spot prices differ markedly between AWS regions~\cite{ekwe2018location}. SpotLake archives spot price, availability and interruption data across vendors~\cite{lee2022spotlake}, and KubePACS builds Kubernetes clusters out of spot instances~\cite{kim2026kubepacs}. Public historical spot prices now require an account, so we use only a current snapshot.
+
+\subsection{Comparing providers and regions}
+Tharwani and Purkayastha compared the cost-performance of 4-vCPU, 16-GiB instances on four providers~\cite{tharwani2024cost}. Leitner and Cito documented performance variation within and between providers~\cite{leitner2016patterns}, a reminder that list price is only half of value. Ekwe-Ekwe examined the public pricing models of serverless functions on three providers, including their regional price differences~\cite{ekwe2026priceless}. Corneo et al.\ measured the reachability and latency of cloud data centers from vantage points worldwide~\cite{corneo2021surrounded}, which is the latency side of the trade-off we quantify on the price side. Sky computing~\cite{stoica2021sky} proposes brokering workloads across clouds and regions; such brokers need exactly the kind of price surface we measure. Industry blogs and vendor material compare managed Kubernetes costs, often for a single region and without a reproducible method; Oracle's pricing page, for instance, contrasts its uniform global pricing with region-dependent prices elsewhere~\cite{ocipricing}.
+
+\subsection{Gap}
+We found no peer-reviewed, reproducible measurement of on-demand list-price dispersion across all regions of more than one provider, decomposed per vCPU and per GiB, applied to a Kubernetes cluster and reporting the Latin American regions. The gap is modest: the existence of regional differences is common knowledge among practitioners. What is missing is their size, their structure and a dataset that others can re-collect and compare over time.
+
+\section{Research Questions}
+Our overarching question is: \emph{how much does the choice of region alone change the public list price of the compute part of an identical managed Kubernetes cluster, and how is that variation structured?} We decompose it as follows.
+\begin{itemize}
+\item \textbf{RQ1 (dispersion).} How dispersed are on-demand Linux VM prices across the regions of each provider, per instance type and per unit of vCPU and memory, and is the regional difference a uniform multiplier?
+\item \textbf{RQ2 (Latin American premium).} How large and how uniform is the premium of Latin American regions, in particular S\~ao Paulo, over the US reference region?
+\item \textbf{RQ3 (reference cluster).} How much does the region change the monthly cost of a reference cluster, and what share of that cost is the managed control-plane fee?
+\item \textbf{RQ4 (spot).} In a public snapshot of spot prices, does the spot market compress or amplify the regional differences?
+\end{itemize}
+
+\section{Methodology}\label{sec:method}
+
+\subsection{Data sources and collection}
+All data come from public endpoints that require neither an account nor a key. We issued \R{log.nreq} requests between \R{log.first} and \R{log.last}, each logged with its UTC time and exact URL in the released \texttt{collection\_log.csv}.
+\begin{itemize}
+\item \textbf{AWS.} The Price List Bulk API~\cite{awsbulk} offer files for Amazon EC2 (publication version \R{aws.version}) for every standard commercial region (\R{aws.nregions} regions; GovCloud, Local Zones and Wavelength excluded), and the Amazon EKS offer files. Each regional EC2 file (hundreds of MB) was streamed and filtered on the fly; we kept on-demand, shared-tenancy, Linux, no pre-installed software, \texttt{RunInstances} rows, giving \R{aws.nrows} prices for \R{aws.ntypes} instance types.
+\item \textbf{Azure.} The Retail Prices API~\cite{azureretail}, which is unauthenticated and paginated, for \R{az.nseries} VM series: the Intel Dlsv5, Dsv5, Esv5, Dsv6, Esv6 and FSv2 series, the AMD Dasv5, Easv5, Dasv6 and Easv6 series, and the Arm Dpsv5, Epsv5 and Dpsv6 series, in every commercial region that lists \texttt{Standard\_D2s\_v5} (\R{az.nregions} regions after removing US Government regions). We kept \texttt{Consumption} Linux meters (\R{az.nrows} prices for \R{az.nskus} SKUs) and the corresponding Spot meters (\R{az.nspotrows} prices), and the AKS meters.
+\item \textbf{OCI.} The Oracle Cloud price list API~\cite{ocipricelist} (last updated \R{oci.lastupdated}, \R{oci.nitems} items). OCI prices carry no region attribute, consistent with Oracle's statement that its services are priced the same in all regions~\cite{ocipricing}.
+\item \textbf{GKE.} The official pricing page~\cite{gkeprice}, for the cluster management fee only. GCP node prices are excluded because the Cloud Billing Catalog API requires an API key and the public pricing pages render tables dynamically.
+\item \textbf{Spot.} The public feed behind the AWS spot pricing page and the AWS Spot Instance Advisor data~\cite{awsspotadvisor}; Azure spot prices come from the Retail Prices API.
+\end{itemize}
+
+\subsection{Normalization}
+Prices are USD per hour, on-demand (pay-as-you-go), Linux, without any commitment, savings plan, reservation or negotiated discount. A month is 730 hours. For AWS we use current-generation instance types. For Azure, vCPU counts and memory sizes of the v5 series come from the documented size tables (memory per vCPU of 2, 4 and 8\,GiB for the Dlsv5, D and E series), which hold exactly for sizes 2 to 16 vCPUs~\cite{azdpsv5}; we use specifications only in that range. OCI prices its flexible shapes per OCPU and per GB of memory; an OCPU is two vCPUs on x86 shapes and one vCPU on the Arm A1 shape, and we convert accordingly. Hardware definitions of a vCPU differ (a hyper-thread on Intel Dsv5, a full core on Arm Dpsv5~\cite{azdpsv5}); we never compare raw performance and treat these as threats in Section~\ref{sec:threats}.
+
+\subsection{Measures}
+\textbf{Regional price index (RQ1).} For provider $p$, region $r$ and instance type $i$ offered both in $r$ and in the reference region $r_0$ (\texttt{us-east-1} for AWS, \texttt{eastus} for Azure), the index is $x_{r,i}=P_{r,i}/P_{r_0,i}$. We summarize each region by the median of $x_{r,i}$ over instance types, with a 95\% percentile bootstrap confidence interval (5000 resamples of instance types, fixed seed)~\cite{efron1979bootstrap}. As a measure of uniformity we report the share of instance types whose index lies within $\pm 2\%$ of the region median. Dispersion across regions is reported as range, max/min ratio and coefficient of variation (CV) of the region medians; the association with macro-area (US, Canada, Latin America, Europe, Asia-Pacific, Middle East and Africa) is tested with a Kruskal--Wallis test and the effect size $\varepsilon^2$.
+
+\textbf{Implicit unit prices (RQ1).} For each provider, region and processor group (Table~\ref{tab:unit}) we fit the no-intercept model $P = a\cdot \mathrm{vCPU} + b\cdot \mathrm{GiB}$ by least squares over the 2- to 16-vCPU sizes of compute-, general- and memory-optimized families of the same generation, which differ only in memory per vCPU. The coefficients $a$ and $b$ are implicit prices per vCPU-hour and per GiB-hour, in the spirit of hedonic pricing~\cite{rosen1974hedonic}. All \R{unit.nfits} fits have $R^2 \ge \R{unit.minr2}$ and a maximum absolute relative residual of \R{unit.maxrel}\%.
+
+\textbf{Latin American premium (RQ2).} For each Latin American region we compute the paired log ratio against the reference region over the common instance types, report the median ratio with bootstrap CI, the share of types that are more expensive, a Wilcoxon signed-rank test~\cite{wilcoxon1945individual} and the matched-pairs rank-biserial correlation $r_{rb}$ as effect size~\cite{kerby2014simple}. We repeated the analysis against the cheapest US region for each type; because \texttt{us-east-1} and \texttt{eastus} are already the cheapest US regions for almost every type, results agree to the first decimal and we report the reference-region baseline.
+
+\textbf{Reference cluster (RQ3).} The cluster has one control plane on the paid tier with an SLA (EKS standard support, AKS Standard, OKE enhanced; GKE's fee is reported but its nodes are out of scope) and $N\in\{3,10,50\}$ worker nodes of 4 vCPUs and 16\,GiB in three processor variants: Intel (\texttt{\R{cl.aws.intel.sku}}, \texttt{\R{cl.azure.intel.sku}}, OCI \texttt{VM.Standard3.Flex}), AMD (\texttt{\R{cl.aws.amd.sku}}, \texttt{\R{cl.azure.amd.sku}}, \texttt{VM.Standard.E5.Flex}) and Arm (\texttt{\R{cl.aws.arm.sku}}, \texttt{\R{cl.azure.arm.sku}}, \texttt{VM.Standard.A1.Flex}). For OCI we use the paid rate and ignore the Always Free allowance of the A1 shape. Storage, load balancers, NAT, data transfer, monitoring and support plans are excluded, so the figures are a lower bound on a real bill.
+
+\textbf{Spot (RQ4).} The spot discount of type $i$ in region $r$ is $1-S_{r,i}/P_{r,i}$. We report its median per region, compare the cross-region dispersion of spot and on-demand prices for the reference node types, compute the S\~ao Paulo premium on spot prices, and summarize the interruption-frequency bands published by the AWS Spot Instance Advisor.
+
+\subsection{Reproducibility}
+Collection and analysis scripts use only the Python standard library, NumPy, SciPy and Matplotlib. The analysis script writes every number in this paper to a \LaTeX{} file that the manuscript includes, so no number was typed by hand.
+
+\section{Results}
+
+\subsection{RQ1: regional dispersion}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig_index.pdf}
+\caption{Median on-demand price index of each region relative to the US reference region, with 95\% bootstrap CIs over instance types (often narrower than the marker). Latin American regions are labeled.}
+\label{fig:index}
+\end{figure}
+
+Figure~\ref{fig:index} shows the median price index of every region. On AWS the index ranges from \pp{aws.idx.min} (\texttt{\R{aws.idx.minreg}} and the other cheapest US regions) to $+$\pp{aws.idx.max} (\texttt{\R{aws.idx.maxreg}}); the median region is \pp{aws.idx.median} more expensive than \texttt{us-east-1}, \R{aws.idx.n10} of \R{aws.idx.nreg} regions are at least 10\% more expensive and \R{aws.idx.n20} at least 20\%. The ratio between the most and the least expensive region medians is \R{aws.idx.spread} and the CV of region medians is \R{aws.idx.cv}\%. Azure is more dispersed: from \pp{azure.idx.min} (\texttt{\R{azure.idx.minreg}}) to $+$\pp{azure.idx.max} (\texttt{\R{azure.idx.maxreg}}), a max/min ratio of \R{azure.idx.spread} and a CV of \R{azure.idx.cv}\%; \R{azure.idx.n10} of \R{azure.idx.nreg} regions are at least 10\% and \R{azure.idx.n20} at least 20\% more expensive than \texttt{eastus}. The cheapest Azure regions are in India, where the index varies widely between series (the CI for \texttt{centralindia} spans most of the range), so a region that is cheap for one series is not necessarily cheap for another.
+
+Regional pricing is close to a single multiplier per region. In the median region, \R{aws.idx.within2.median}\% of AWS types and \R{azure.idx.within2.median}\% of Azure types lie within $\pm2\%$ of the region median (minimum \R{aws.idx.within2.min}\% and \R{azure.idx.within2.min}\%, in Asia-Pacific regions where older and newer families carry different multipliers). This explains the very narrow confidence intervals: they reflect consistent pricing, not large samples.
+
+The US is not uniformly cheap. AWS \texttt{us-west-1} is $+$\pp{aws.area.US.max} and Azure regions in the US range up to $+$\pp{azure.area.US.max}. Macro-area is associated with the regional index on Azure (Kruskal--Wallis $H=\R{azure.kw.H}$, $p=\R{azure.kw.p}$, $\varepsilon^2=\R{azure.kw.eps2}$) but only weakly on AWS ($H=\R{aws.kw.H}$, $p=\R{aws.kw.p}$, $\varepsilon^2=\R{aws.kw.eps2}$), and the spread within an area is large: European Azure regions range from $+$\pp{azure.area.Europe.min} to $+$\pp{azure.area.Europe.max}.
+
+\begin{table}[t]
+\centering
+\caption{Implicit on-demand prices per vCPU-hour and per GiB-hour (USD$\times10^{-3}$) across regions. Ref.\ is \texttt{us-east-1}/\texttt{eastus}; SP is \texttt{sa-east-1}/\texttt{brazilsouth} (blank where the family is not offered). OCI has a single global price.}
+\label{tab:unit}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{per vCPU-h} & \multicolumn{3}{c}{per GiB-h}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Group & regions & min--max & ref. & SP & min--max & ref. & SP\\
+\midrule
+AWS c/m/r7i & \R{unit.aws.intel.nreg} & \R{unit.aws.intel.vcpu.min}--\R{unit.aws.intel.vcpu.max} & \R{unit.aws.intel.vcpu.ref} & \R{unit.aws.intel.vcpu.sp} & \R{unit.aws.intel.gib.min}--\R{unit.aws.intel.gib.max} & \R{unit.aws.intel.gib.ref} & \R{unit.aws.intel.gib.sp}\\
+AWS c/m/r7a & \R{unit.aws.amd.nreg} & \R{unit.aws.amd.vcpu.min}--\R{unit.aws.amd.vcpu.max} & \R{unit.aws.amd.vcpu.ref} & & \R{unit.aws.amd.gib.min}--\R{unit.aws.amd.gib.max} & \R{unit.aws.amd.gib.ref} & \\
+AWS c/m/r7g & \R{unit.aws.arm.nreg} & \R{unit.aws.arm.vcpu.min}--\R{unit.aws.arm.vcpu.max} & \R{unit.aws.arm.vcpu.ref} & \R{unit.aws.arm.vcpu.sp} & \R{unit.aws.arm.gib.min}--\R{unit.aws.arm.gib.max} & \R{unit.aws.arm.gib.ref} & \R{unit.aws.arm.gib.sp}\\
+Az Dl/D/Esv5 & \R{unit.azure.intel.nreg} & \R{unit.azure.intel.vcpu.min}--\R{unit.azure.intel.vcpu.max} & \R{unit.azure.intel.vcpu.ref} & \R{unit.azure.intel.vcpu.sp} & \R{unit.azure.intel.gib.min}--\R{unit.azure.intel.gib.max} & \R{unit.azure.intel.gib.ref} & \R{unit.azure.intel.gib.sp}\\
+Az Da/Easv5 & \R{unit.azure.amd.nreg} & \R{unit.azure.amd.vcpu.min}--\R{unit.azure.amd.vcpu.max} & \R{unit.azure.amd.vcpu.ref} & \R{unit.azure.amd.vcpu.sp} & \R{unit.azure.amd.gib.min}--\R{unit.azure.amd.gib.max} & \R{unit.azure.amd.gib.ref} & \R{unit.azure.amd.gib.sp}\\
+Az Dp/Epsv5 & \R{unit.azure.arm.nreg} & \R{unit.azure.arm.vcpu.min}--\R{unit.azure.arm.vcpu.max} & \R{unit.azure.arm.vcpu.ref} & & \R{unit.azure.arm.gib.min}--\R{unit.azure.arm.gib.max} & \R{unit.azure.arm.gib.ref} & \\
+OCI Std3 (Intel) & all & \multicolumn{3}{c}{\R{unit.oci.intel.vcpu}} & \multicolumn{3}{c}{\R{unit.oci.intel.gib}}\\
+OCI E5 (AMD) & all & \multicolumn{3}{c}{\R{unit.oci.amd.vcpu}} & \multicolumn{3}{c}{\R{unit.oci.amd.gib}}\\
+OCI A1 (Arm) & all & \multicolumn{3}{c}{\R{unit.oci.arm.vcpu}} & \multicolumn{3}{c}{\R{unit.oci.arm.gib}}\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig_unit.pdf}
+\caption{Implicit price per vCPU-hour (top) and per GiB-hour (bottom) in each region, by provider and processor vendor. Crosses mark S\~ao Paulo (AWS \texttt{sa-east-1}, Azure \texttt{brazilsouth}); OCI has one global value.}
+\label{fig:unit}
+\end{figure}
+
+Table~\ref{tab:unit} and Figure~\ref{fig:unit} decompose prices into implicit unit prices. Within a provider, the vCPU-hour of the Intel group varies by a factor of \R{unit.aws.intel.vcpu.spread} across AWS regions and \R{unit.azure.intel.vcpu.spread} across Azure regions, and the GiB-hour by \R{unit.aws.intel.gib.spread} and \R{unit.azure.intel.gib.spread}. Memory is more dispersed than vCPUs in every AWS and Azure group (e.g.\ CV of \R{unit.aws.intel.gib.cv}\% versus \R{unit.aws.intel.vcpu.cv}\% for AWS Intel). In the median region one vCPU-hour costs as much as \R{unit.aws.intel.ratio.median} GiB-hours on AWS Intel and \R{unit.azure.intel.ratio.median} on Azure Intel; OCI's list prices imply \R{unit.oci.intel.ratio} (Intel), \R{unit.oci.amd.ratio} (AMD) and \R{unit.oci.arm.ratio} (Arm). OCI's single global prices per vCPU-hour are below the cheapest region of the corresponding AWS and Azure groups, and its prices per GiB-hour are at or below the cheapest Azure regions; we did not attempt to normalize for performance.
+
+\subsection{RQ2: the Latin American premium}
+
+\begin{table}[t]
+\centering
+\caption{Premium of Latin American regions over the US reference region (\%), paired over common on-demand Linux instance types. CI: 95\% bootstrap CI of the median; IQR of per-type premiums; share of types more expensive; matched-pairs rank-biserial $r_{rb}$. All Wilcoxon $p<10^{-4}$.}
+\label{tab:latam}
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrcccc@{}}
+\toprule
+ & Region & $n$ & Median & CI & IQR & \% & $r_{rb}$\\
+\midrule
+\inputtab{gen/tab_latam.tex}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:latam} reports the Latin American regions. S\~ao Paulo is the most expensive AWS region (rank \R{aws.sp.rank} of \R{aws.idx.nreg}): the median premium is $+$\pp{lat.aws.saeast.ref.med} (95\% CI [\R{lat.aws.saeast.ref.lo}, \R{lat.aws.saeast.ref.hi}]), every one of the \R{lat.aws.saeast.ref.n} common types is more expensive, and per-type premiums range from $+$\pp{lat.aws.saeast.ref.min} to $+$\pp{lat.aws.saeast.ref.max}. The premium is the same across processor vendors (Intel $+$\pp{sp.aws.intel.med}, AMD $+$\pp{sp.aws.amd.med}, Arm $+$\pp{sp.aws.arm.med}). Azure Brazil South shows $+$\pp{lat.azure.brsouth.ref.med} and ranks \R{azure.sp.rank} of \R{azure.idx.nreg}; Brazil Southeast, costs more than twice \texttt{eastus} ($+$\pp{lat.azure.brsoutheast.ref.med}) and is the most expensive Azure region in our data. The effect size is maximal ($r_{rb}=1$) in every Latin American region because every single type is more expensive.
+
+The premium falls on memory more than on CPU. For the Intel groups, the implicit vCPU-hour is $+$\pp{unit.aws.intel.vcpu.sprel} and the GiB-hour $+$\pp{unit.aws.intel.gib.sprel} in S\~ao Paulo on AWS, and $+$\pp{unit.azure.intel.vcpu.sprel} and $+$\pp{unit.azure.intel.gib.sprel} on Azure. Consequently, compute-optimized types carry a smaller premium than memory-optimized ones, and memory-heavy clusters pay the most for being in Brazil.
+
+The two providers apply practically the same multipliers in S\~ao Paulo. For matched Intel types with 2, 4 and 8\,GiB per vCPU, the S\~ao Paulo premium is $+$\pp{pair.c.aws} for \texttt{\R{pair.c.awssku}} and $+$\pp{pair.c.az} for \texttt{\R{pair.c.azsku}}, $+$\pp{pair.m.aws} and $+$\pp{pair.m.az} for \texttt{\R{pair.m.awssku}} and \texttt{\R{pair.m.azsku}}, and $+$\pp{pair.r.aws} and $+$\pp{pair.r.az} for \texttt{\R{pair.r.awssku}} and \texttt{\R{pair.r.azsku}}. List prices are public and we cannot say why they coincide; we only note that a customer comparing the two providers in Brazil should not expect a regional advantage from either.
+
+The newer Latin American regions are much cheaper than S\~ao Paulo. AWS Mexico (\texttt{mx-central-1}) is $+$\pp{lat.aws.mxcentral.ref.med} and AWS Chile (\texttt{sa-west-1}) $+$\pp{lat.aws.sawest.ref.med}, cheaper than most European regions; Azure Mexico Central is $+$\pp{lat.azure.mexico.ref.med} and Chile Central $+$\pp{lat.azure.chile.ref.med}.
+
+\subsection{RQ3: the reference cluster}
+
+\begin{table*}[t]
+\centering
+\caption{Monthly list cost (USD, 730\,h) of the reference cluster with 10 worker nodes of 4 vCPUs and 16\,GiB plus a paid control plane, across regions. Ref.\ is \texttt{us-east-1}/\texttt{eastus}; SP is \texttt{sa-east-1}/\texttt{brazilsouth}. Excludes storage, networking, load balancers and support.}
+\label{tab:cluster}
+\footnotesize
+\begin{tabular}{@{}lllrcccc@{}}
+\toprule
+Provider & CPU & Node type & Regions & Cheapest region & Ref. & SP & Most expensive region\\
+\midrule
+\inputtab{gen/tab_cluster.tex}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig_cluster.pdf}
+\caption{Monthly list cost of the 10-node reference cluster in every region where the node type is offered. Crosses mark S\~ao Paulo; OCI has one price for all regions.}
+\label{fig:cluster}
+\end{figure}
+
+The control-plane fee does not depend on the region. EKS standard support costs USD \R{eks.std} per cluster-hour in all \R{eks.std.nregions} regions (USD \R{eks.ext} under extended support), AKS Standard USD \R{aks.std} in all \R{aks.std.nregions} regions where it is listed (USD \R{aks.lts} with long-term support), OKE enhanced clusters USD \R{oci.oke}, and GKE USD \R{gke.fee} per cluster-hour~\cite{gkeprice}. One paid control plane therefore costs USD \R{cp.month} per month everywhere, and its weight shrinks with cluster size: at the US reference region it is \R{cl.aws.intel.n3.cpshare}\%, \R{cl.aws.intel.n10.cpshare}\% and \R{cl.aws.intel.n50.cpshare}\% of the cost of an AWS Intel cluster with 3, 10 and 50 workers, and in S\~ao Paulo it is even smaller (\R{cl.aws.intel.n3.cpshare.min}\% for 3 workers) because the nodes are dearer.
+
+Table~\ref{tab:cluster} and Figure~\ref{fig:cluster} show the 10-node cluster. On AWS with Intel nodes the cost goes from USD \R{cl.aws.intel.n10.min} (\texttt{\R{cl.aws.intel.n10.minreg}}) to USD \R{cl.aws.intel.n10.max} (\texttt{\R{cl.aws.intel.n10.maxreg}}), a factor of \R{cl.aws.intel.n10.ratio}; S\~ao Paulo adds USD \R{cl.aws.intel.n10.spdiff} per month ($+$\pp{cl.aws.intel.n10.sprel}), i.e.\ USD \R{cl.aws.intel.n10.yeardiff} per year, or USD \R{cl.aws.intel.n50.yeardiff} per year at 50 workers. On Azure the Intel range spans a factor of \R{cl.azure.intel.n10.ratio}, from USD \R{cl.azure.intel.n10.min} to USD \R{cl.azure.intel.n10.max}, and Brazil South adds $+$\pp{cl.azure.intel.n10.sprel}. For the Arm variant on AWS, where India is cheapest, the region choice spans a factor of \R{cl.aws.arm.n10.ratio}. A cluster in the cheapest Latin American region (Mexico on both providers) costs USD \R{cl.aws.intel.n10.latmin} on AWS and USD \R{cl.azure.intel.n10.latmin} on Azure with Intel nodes, against USD \R{cl.aws.intel.n10.sp} and USD \R{cl.azure.intel.n10.sp} in S\~ao Paulo. Because the control-plane fee is flat, the region multiplier applies almost undiluted to the whole cluster: the S\~ao Paulo premium of the 10-node AWS Intel cluster ($+$\pp{cl.aws.intel.n10.sprel}) is close to the node premium of Table~\ref{tab:latam}.
+
+OCI's uniform pricing gives USD \R{cl.oci.intel.n10.total} (Intel), USD \R{cl.oci.amd.n10.total} (AMD) and USD \R{cl.oci.arm.n10.total} (Arm) for the same cluster in any region. At list price, the 10-node Intel cluster in S\~ao Paulo costs USD \R{cl.aws.intel.n10.sp} on AWS, USD \R{cl.azure.intel.n10.sp} on Azure and USD \R{cl.oci.intel.n10.total} on OCI. With fewer than 10 workers the OKE fee is a large share of the OCI bill (\R{cl.oci.amd.n3.cpshare}\% for 3 AMD workers), and the AKS free tier or OKE basic clusters remove it altogether when an SLA is not required~\cite{aksprice,okecompare}.
+
+\subsection{RQ4: spot prices}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/fig_spot.pdf}
+\caption{Median spot discount over on-demand per region, grouped by macro-area (snapshot of 12 December 2026). Crosses mark S\~ao Paulo.}
+\label{fig:spot}
+\end{figure}
+
+Figure~\ref{fig:spot} shows the median spot discount per region. On AWS (\R{spot.aws.nreg} regions with at least five priced current-generation types) the median discount ranges from \R{spot.aws.disc.min}\% in \texttt{\R{spot.aws.disc.minreg}} to \R{spot.aws.disc.max}\% in \texttt{\R{spot.aws.disc.maxreg}}, with a median of \R{spot.aws.disc.median}\%. S\~ao Paulo has one of the deepest discounts (\R{spot.aws.sp.disc}\%). As a result the on-demand premium inverts: over \R{spot.aws.sp.prem.n} types priced in both regions, S\~ao Paulo spot prices are a median \pp{spot.aws.sp.prem.med} relative to \texttt{us-east-1} (95\% CI [\R{spot.aws.sp.prem.lo}, \R{spot.aws.sp.prem.hi}]), and only \R{spot.aws.sp.prem.share}\% of types are dearer there. For \texttt{m7i.xlarge} the on-demand premium of $+$\pp{spot.aws.intel.sprel.od} becomes \pp{spot.aws.intel.sprel.spot} on spot. The Spot Instance Advisor places \texttt{m7i.xlarge} in the \R{adv.intel.sp.band} interruption-frequency band both in S\~ao Paulo and in \texttt{us-east-1} (estimated savings of \R{adv.intel.sp.save}\% and \R{adv.intel.ref.save}\%); across all listed types, \R{adv.sp.high}\% of S\~ao Paulo types and \R{adv.ref.high}\% of \texttt{us-east-1} types are in bands of \R{adv.highlabel} or more. Cheap spot capacity in S\~ao Paulo thus comes with interruption bands that are, if anything, somewhat higher than in Virginia.
+
+Azure spot behaves differently. Discounts are deeper and more uniform (median \R{spot.azure.disc.min}\% in \texttt{\R{spot.azure.disc.minreg}} to \R{spot.azure.disc.max}\%, median of regions \R{spot.azure.disc.median}\%), and Brazil South keeps its premium on spot: a median of $+$\pp{spot.azure.sp.prem.med} over \R{spot.azure.sp.prem.n} types (CI [\R{spot.azure.sp.prem.lo}, \R{spot.azure.sp.prem.hi}]), smaller than the on-demand premium but in the same direction.
+
+Spot does not compress the regional dispersion. For the reference Intel node, the max/min ratio across regions grows from \R{spot.aws.intel.spread.od} on-demand to \R{spot.aws.intel.spread.spot} on spot on AWS (CV \R{spot.aws.intel.cv.od}\% to \R{spot.aws.intel.cv.spot}\%) and from \R{spot.azure.intel.spread.od} to \R{spot.azure.intel.spread.spot} on Azure. The ranking of regions changes, which makes the region choice for spot-heavy node pools a separate decision from the choice for on-demand pools.
+
+\section{Discussion}
+
+\textbf{What the region costs.} For a team that already runs on AWS or Azure, the region multiplier is close to a single number per region and applies almost unchanged to the whole compute bill of a cluster, because the control-plane fee is flat and the multiplier is uniform across instance types. Practitioners can therefore budget a region move with one ratio, but they should take it from the data for their families: within some Asia-Pacific regions the multiplier differs between older and newer families.
+
+\textbf{S\~ao Paulo.} Running in S\~ao Paulo costs $+$\pp{lat.aws.saeast.ref.med} (AWS) and $+$\pp{lat.azure.brsouth.ref.med} (Azure) at list price, and more for memory than for vCPUs. When latency or residency requirements allow, the newer Latin American regions reduce the premium to between $+$\pp{lat.aws.mxcentral.ref.med} (AWS Mexico) and $+$\pp{lat.azure.chile.ref.med} (Azure Chile Central), and the US regions remove it, at a latency cost that this paper does not measure~\cite{corneo2021surrounded}. When data must stay in Brazil, the premium is the price of compliance and cannot be avoided by switching between AWS and Azure, since their S\~ao Paulo multipliers coincide. Azure Brazil Southeast, often chosen as a disaster-recovery pair, is $+$\pp{lat.azure.brsoutheast.ref.med} over the US reference price, which makes warm standby there especially expensive.
+
+\textbf{Spot in Latin America.} On AWS, the S\~ao Paulo spot market was cheaper than Virginia's in our snapshot. Stateless or batch node pools that tolerate interruption, for example through a spot-aware cluster design~\cite{kim2026kubepacs}, can recover most of the regional premium in S\~ao Paulo. The same reasoning does not transfer to Azure.
+
+\textbf{Control plane.} The paid control plane is a fixed USD \R{cp.month} per month and matters mostly for small clusters and for fleets of many small clusters, where consolidation or free tiers save more than a region change would.
+
+\textbf{Uniform pricing.} OCI's single global price list removes the region from the cost decision. At list price its node costs are lower than those of AWS and Azure for the same nominal vCPU and memory; whether this survives performance normalization, negotiated discounts and the cost of other services is outside our scope~\cite{tharwani2024cost,leitner2016patterns}.
+
+\section{Threats to Validity}\label{sec:threats}
+
+\textbf{Construct validity.} List prices are not what large customers pay. Savings plans, reservations, committed-use and enterprise discounts can change both the level and the regional structure of prices and are out of scope. Our reference cluster excludes storage, networking, data transfer, load balancers, observability and support, which can dominate a real bill and also vary by region. Equivalence between families is imperfect: the vCPU is a hardware thread on some types and a full core on others~\cite{azdpsv5}, and processors differ in performance; we compare prices of nominal capacity, not cost per unit of work.
+
+\textbf{Internal validity.} We infer Azure memory sizes from documented size tables for 2 to 16 vCPUs only; errors there would affect the implicit unit prices but not the price indexes, which need no specifications. The implicit-price model assumes linear pricing; residuals were at most \R{unit.maxrel}\%. The OCI Intel price uses the X9 price-list parts, which we map to \texttt{VM.Standard3.Flex}. Bootstrap intervals quantify variation across instance types within one snapshot, not uncertainty over time.
+
+\textbf{External validity and time.} Prices change; spot prices change continuously. Our results describe 12 December 2026 and a single spot snapshot; AWS spot history now requires an account, so we could not study stability over time. The set of regions, especially in Latin America, is growing quickly. GCP nodes are missing, so our conclusions about provider differences cover AWS, Azure and OCI only. Region choice also depends on latency, residency, service availability and capacity, none of which we measure.
+
+\textbf{Reliability.} The collection scripts depend on undocumented details such as the shape of the AWS spot feed and on API filters that providers may change; we release the derived data so that the analysis can be rerun even if the endpoints change.
+
+\section{Conclusion}
+From public price lists alone, the region changes the on-demand list price of an identical managed Kubernetes cluster by a factor of up to \R{aws.idx.spread} on AWS and \R{azure.idx.spread} on Azure, and not at all on OCI. Regional pricing behaves like a near-uniform multiplier per region, the control-plane fee is flat, and S\~ao Paulo carries a premium of $+$\pp{lat.aws.saeast.ref.med} on AWS and $+$\pp{lat.azure.brsouth.ref.med} on Azure that falls more heavily on memory than on vCPUs. Newer Latin American regions are much cheaper than S\~ao Paulo, and on AWS the spot market inverted the S\~ao Paulo premium in our snapshot. Repeating the collection over time, adding GCP with an authorized catalog key and including storage and network prices are natural next steps.
+
+\section*{Data and Artifact Availability}
+The derived datasets (filtered price tables, regional indexes, unit prices, reference-cluster costs, spot discounts and the collection log with UTC timestamps and URLs) and the collection and analysis scripts are released in the Zenodo record that accompanies this paper, under CC BY 4.0. Raw provider files are not redistributed; the scripts re-download them from the public endpoints listed in Section~\ref{sec:method}. No account, key, customer data or invoice was used.
+
+\section*{Declaration of Generative AI Use}
+The author used an AI assistant (Anthropic Claude) to help search the literature, write the collection and analysis scripts, run them on the author's server, and draft and edit the text. All numbers in the paper are produced by the released analysis script from the collected data, and every reference was checked against Crossref, DataCite or the publisher's page. The author is responsible for the content and reviewed the final manuscript.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
