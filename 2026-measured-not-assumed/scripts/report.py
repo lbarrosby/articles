@@ -202,7 +202,7 @@ def write(runs):
             put(f'{short}.{c}.err_total', sum(m['err_n'] for m in rs), 0)
             put(f'{short}.{c}.req_total', sum(m['req_n'] for m in rs), 0)
             tot = sum(m['req_n'] for m in rs)
-            if tot: put(f'{short}.{c}.err_pct', 100.0 * sum(m['err_n'] for m in rs) / tot, 2)
+            if tot: put(f'{short}.{c}.err_pct', 100.0 * sum(m['err_n'] for m in rs) / tot, 1)
         conds = sorted(g)
         for a in conds:
             for b in conds:
@@ -227,7 +227,7 @@ def write(runs):
 
     # ---------------- HPA
     g = group(runs, 'hpa-step')
-    HK = ['age_at_step_s', 'hpa_nometric_s', 'unready_n', 'metric_api_above_s', 'hpa_metric_above_s', 'desired_up_s', 'desired_max_s', 'ready_2_s', 'ready_max_s', 'settled_s', 'err_n', 'slow_n', 'req_n', 'max_desired', 'final_p50_ms', 'steal_cp']
+    HK = ['age_at_step_s', 'hpa_nometric_s', 'unready_n', 'unready_step_n', 'des_at_step', 'cpu_at_step', 'metric_api_above_s', 'hpa_metric_above_s', 'desired_up_s', 'desired_max_s', 'ready_2_s', 'ready_max_s', 'settled_s', 'err_n', 'slow_n', 'req_n', 'max_desired', 'final_p50_ms', 'steal_cp']
     for c, rs in g.items():
         for k in HK: summ(f'hpa.{c}.{k}', vals(rs, k), rng)
         put(f'hpa.{c}.contended', sum(1 for m in rs if m['contended']), 0)
@@ -241,7 +241,12 @@ def write(runs):
     rows = []
     for c in [c for c in ('tcp-ms15', 'tcp-ms60', 'ms15', 'ms60') if c in g]:
         rs = g[c]
-        rows.append(f'\\texttt{{{c}}} & {len(rs)} & {cell(rs, "hpa_metric_above_s")} & {cell(rs, "desired_up_s")} & {cell(rs, "ready_2_s")} & {cell(rs, "ready_max_s")} & {cell(rs, "settled_s", 0)} & {cell(rs, "err_n", 0)} \\\\')
+        put(f'hpa.{c}.prescaled', sum(1 for m in rs if (m.get('des_at_step') or 0) > 1), 0)
+        put(f'hpa.{c}.reached6', sum(1 for m in rs if m.get('ready_max_s') is not None and (m.get('max_desired') or 0) >= 6), 0)
+        put(f'hpa.{c}.reachedmax', sum(1 for m in rs if m.get('ready_max_s') is not None), 0)
+        put(f'hpa.{c}.nometric_runs', sum(1 for m in rs if (m.get('hpa_nometric_s') or 0) > 0), 0)
+        if not c.startswith('tcp-'): continue
+        rows.append(f'\\texttt{{{c}}} & {len(rs)} & {cell(rs, "metric_api_above_s")} & {cell(rs, "desired_up_s")} & {cell(rs, "ready_2_s")} & {cell(rs, "ready_max_s")} & {cell(rs, "err_n", 0)} & {cell(rs, "final_p50_ms", 0)} \\\\')
     open(os.path.join(GEN, 'tab_hpa.tex'), 'w').write('\n'.join(rows) + '\n')
     for c in g:
         rs = sorted([m for m in g[c] if m.get('desired_up_s') is not None], key=lambda m: m['desired_up_s'])

@@ -85,6 +85,8 @@ show one way: randomized blocks with a fixed seed).
 | `PRE_S`, `POST_S` | 20, 20 | seconds of client traffic before the event and after recovery |
 | `MAX_WAIT_S` | 900 | node-failure: give up waiting for recovery after this |
 | `STEP_RATE`, `STEP_S`, `HPA_TARGET`, `HPA_MAX`, `CPU_REQ`, `CPU_LIM` | 12, 300, 50, 6, 200m, 500m | HPA scenario |
+| `HPA_READINESS` | tcp | HPA scenario readiness probe: `tcp` (TCP connect) or `http` (GET on the CPU-heavy page itself; makes saturated pods unready and hides their CPU from the HPA) |
+| `MIN_POD_AGE` | 0 | HPA scenario: seconds the first pod must have run before the step (the HPA's CPU initialization period is 5 min) |
 | `PRE_RUN_HOOK`, `POST_RUN_HOOK` | empty | commands run at the start/end of every run (e.g. record host load) |
 
 ## Interpreting the results

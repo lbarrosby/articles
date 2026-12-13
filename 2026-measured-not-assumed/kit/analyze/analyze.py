@@ -174,6 +174,10 @@ def node_failure(d):
     if m['ep_removed_s'] is not None:
         win = [r for r in rows if t0 <= r[0] < t0 + m['ep_removed_s'] - 1.0]
         m['err_frac_detect'] = len(errors_of(win)) / len(win) if win else None
+    if m['ep_removed_s'] is not None:
+        cut = t0 + m['ep_removed_s'] + 2.0
+        m['err_detect_n'] = len([r for r in errs if r[0] <= cut])
+        m['err_resid_n'] = len([r for r in errs if r[0] > cut])
     m['err_classes'] = classes(errs)
     m['recovered_ok'] = ev_t(ev, 'recovered') is not None
     return m
@@ -242,13 +246,36 @@ def hpa(d):
     hv = [(t, num(x[1]), num(x[2]), num(x[3])) for t, x in hw if len(x) >= 4]
     target_m = 100.0   # 50 % of the 200m request
     mp = parse_metrics_poll(d)
-    m['metric_api_above_s'] = rel(first_after(mp, t0, lambda it: any(c > target_m for c in it[1])), t0)
+    base = next((it[1] for it in mp if it[0] >= t0), None)
+    m['metric_api_above_s'] = rel(first_after(mp, t0, lambda it: it[1] != base and any(c > target_m for c in it[1])), t0)
+    m['age_at_step_s'] = t0 - ev_t(ev, 'run_start')
     m['hpa_metric_above_s'] = rel(first_after(hv, t0, lambda it: it[3] is not None and it[3] > 50), t0)
     m['desired_up_s'] = rel(first_after(hv, t0, lambda it: it[2] is not None and it[2] > 1), t0)
     maxdes = max((x[2] for x in hv if x[0] >= t0 and x[0] <= t1 and x[2] is not None), default=None)
     m['max_desired'] = maxdes
     m['desired_max_s'] = rel(first_after(hv, t0, lambda it: it[2] == maxdes), t0) if maxdes else None
-    curve = pods_ready_curve(watch(d, 'watch-pods.log'), None)
+    tdu = t0 + m['desired_up_s'] if m['desired_up_s'] is not None else t1
+    # time during which the HPA reported no CPU value, between the step start and the first scale-up decision
+    none_s = 0.0; prev = None
+    for t, cur, des, cpu in [x for x in hv]:
+        if prev is not None:
+            a, b = max(prev[0], t0), min(t, tdu)
+            if b > a and prev[1] is None: none_s += b - a
+        prev = (t, cpu)
+    if prev is not None and prev[1] is None and tdu > max(prev[0], t0): none_s += tdu - max(prev[0], t0)
+    m['hpa_nometric_s'] = none_s
+    before = [x for x in hv if x[0] <= t0 + 1.0]
+    m['des_at_step'] = before[-1][2] if before else None
+    m['cpu_at_step'] = before[-1][3] if before else None
+    pw_ = watch(d, 'watch-pods.log')
+    m['unready_n'] = len([1 for t, x in pw_ if t0 <= t <= tdu and len(x) >= 5 and x[0] == 'MODIFIED' and x[4] == 'False'])
+    last = {}; flaps = 0
+    for t, x in pw_:
+        if len(x) < 5: continue
+        if last.get(x[1]) == 'True' and x[4] == 'False' and t0 <= t <= t1: flaps += 1
+        last[x[1]] = x[4]
+    m['unready_step_n'] = flaps
+    curve = pods_ready_curve(pw_, None)
     m['ready_max_s'] = rel(first_after(curve, t0, lambda it: maxdes is not None and it[1] >= maxdes), t0)
     m['ready_2_s'] = rel(first_after(curve, t0, lambda it: it[1] >= 2), t0)
     step = [r for r in rows if t0 <= r[0] <= t1]

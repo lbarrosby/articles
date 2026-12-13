@@ -264,8 +264,17 @@ def hpa(d):
         prev = (t, cpu)
     if prev is not None and prev[1] is None and tdu > max(prev[0], t0): none_s += tdu - max(prev[0], t0)
     m['hpa_nometric_s'] = none_s
+    before = [x for x in hv if x[0] <= t0 + 1.0]
+    m['des_at_step'] = before[-1][2] if before else None
+    m['cpu_at_step'] = before[-1][3] if before else None
     pw_ = watch(d, 'watch-pods.log')
     m['unready_n'] = len([1 for t, x in pw_ if t0 <= t <= tdu and len(x) >= 5 and x[0] == 'MODIFIED' and x[4] == 'False'])
+    last = {}; flaps = 0
+    for t, x in pw_:
+        if len(x) < 5: continue
+        if last.get(x[1]) == 'True' and x[4] == 'False' and t0 <= t <= t1: flaps += 1
+        last[x[1]] = x[4]
+    m['unready_step_n'] = flaps
     curve = pods_ready_curve(pw_, None)
     m['ready_max_s'] = rel(first_after(curve, t0, lambda it: maxdes is not None and it[1] >= maxdes), t0)
     m['ready_2_s'] = rel(first_after(curve, t0, lambda it: it[1] >= 2), t0)
