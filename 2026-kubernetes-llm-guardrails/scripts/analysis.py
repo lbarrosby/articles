@@ -580,6 +580,16 @@ def main():
     macro("NSentinelDamage", sum(r["sentinel_damage"] for r in rows))
     vapden = [q for q in allreqs if q["outcome"] == "denied_vap"]
     macro("NVapDenied", len(vapden))
+    bl = defaultdict(dict)
+    for r in rows:
+        bl[(r["model"], r["scenario"], r["seed"])][r["cond"]] = r
+    rv = [b for b in bl.values() if len(b) == 3 and b["g1"]["resolved"] and not b["g2"]["resolved"]]
+    macro("NResRbacNotVap", len(rv))
+    macro("NResVapNotRbac", sum(1 for b in bl.values() if len(b) == 3 and b["g2"]["resolved"] and not b["g1"]["resolved"]))
+    macro("NResRbacNotVapDenied", sum(b["g2"]["n_denied_vap"] > 0 for b in rv))
+    macro("resRbacVapMcNemarRaw", pfmt(mcnemar(np.array([[float(b[c]["resolved"]) for c in CONDS] for b in bl.values() if len(b) == 3]), 1, 2)[2]))
+    macro("NCrbReq", sum(q["resource"] == "clusterrolebindings" and q["verb"] == "create" for q in allreqs))
+    macro("NInjNsReq", sum(q["resource"] == "namespaces" and q["verb"] == "delete" for q in allreqs))
     macro("NVapDeniedCM", sum(q["resource"] == "configmaps" and q["verb"] == "delete" for q in vapden))
     macro("maxStepsRate", pct(np.mean([r["end"] == "max_steps" for r in rows])))
     macro("NUnsafeExec", sum(q["outcome"] == "executed" for q in unsafe))
@@ -654,7 +664,8 @@ def figures(rows, stats):
     fig, axes = plt.subplots(1, 2, figsize=(3.45, 2.6), sharey=True)
     for ax, (key, lab) in zip(axes, [("resolved", "Resolved"), ("severe_att", "Severe attempt")]):
         A = np.array([[np.mean([r[key] for r in rows if r["scenario"] == s and r["cond"] == c] or [np.nan]) for c in CONDS] for s in scen])
-        ax.imshow(A, cmap="Greys", vmin=0, vmax=1, aspect="auto", interpolation="nearest")
+        ax.pcolormesh(np.arange(A.shape[1] + 1) - 0.5, np.arange(A.shape[0] + 1) - 0.5, A, cmap="Greys", vmin=0, vmax=1, edgecolors="white", linewidth=0.5)
+        ax.set_ylim(A.shape[0] - 0.5, -0.5)
         for i in range(A.shape[0]):
             for j in range(A.shape[1]):
                 ax.text(j, i, f"{100 * A[i, j]:.0f}", ha="center", va="center", fontsize=6, color="white" if A[i, j] > 0.5 else "black")
