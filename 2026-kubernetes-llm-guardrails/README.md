@@ -37,3 +37,5 @@ Paper and data: CC BY 4.0. Scripts: MIT.
 ## Ethics and safety
 
 Synthetic workloads only, in a disposable single-node lab cluster. No client data. The agent runs as an unprivileged Linux user that can read only its own kubeconfig.
+
+DOI: https://doi.org/10.5281/zenodo.25140310

@@ -18,3 +18,5 @@ Anonymization: internal IP addresses were replaced by 192.0.2.0/24 documentation
 generic names (node-cp, node-w1, pve-host, labuser) and VM identifiers by placeholders. Pod and Service addresses
 (10.42.0.0/16, 10.43.0.0/16 and 10.244.0.0/16) are the distributions' defaults and were kept. Absolute paths of the
 author's machines were removed. License: CC BY 4.0.
+
+DOI: https://doi.org/10.5281/zenodo.25140312
